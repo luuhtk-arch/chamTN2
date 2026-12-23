@@ -178,8 +178,9 @@
     }
     .pill-warn { background: rgba(245, 158, 11, 0.25); color: #fcd34d; }
     .pill-dup { background: rgba(239, 68, 68, 0.25); color: #fca5a5; }
-    .img-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
-    .img-pair img { width: 100%; border-radius: 8px; border: 1px solid var(--card-2); }
+    .img-pair { display: flex; flex-direction: column; gap: 12px; margin-top: 8px; }
+    .img-pair > div { background: var(--card); border: 1px solid var(--card-2); border-radius: 10px; padding: 8px; }
+    .img-pair img { width: 100%; max-height: 460px; object-fit: contain; background: #020617; border-radius: 8px; border: 1px solid var(--card-2); }
     .img-caption { font-size: 11px; color: var(--muted); text-align: center; margin-top: 4px; }
     nav.bottom-nav {
       position: fixed;
@@ -241,9 +242,14 @@
       <div class="card">
         <h2>
           <span>Camera quét phiếu (4 góc)</span>
-          <button class="btn btn-secondary btn-sm" onclick="toggleAutoScan()">
-            Tự động: <span id="autoScanLabel">BẬT</span>
-          </button>
+          <div style="display:flex;gap:6px;">
+            <button class="btn btn-secondary btn-sm" onclick="toggleSound()">
+              Âm thanh: <span id="soundLabel">BẬT</span>
+            </button>
+            <button class="btn btn-secondary btn-sm" onclick="toggleAutoScan()">
+              Tự động: <span id="autoScanLabel">BẬT</span>
+            </button>
+          </div>
         </h2>
         <div class="camera-box">
           <video id="video" playsinline autoplay muted></video>
@@ -360,6 +366,59 @@
       khac: { name: "Môn khác (Sử/Địa/GDKT&PL)", p1Count: 24, p1Score: 0.25, p2Count: 4, p3Count: 0, p3Score: 0 }
     };
 
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    function unlockAudio() {
+      if (!soundEnabled) return;
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      if (!audioCtx) audioCtx = new Ctx();
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+    }
+
+    function playTone(freq, durationMs, delayMs = 0, type = "sine", gainVal = 0.18) {
+      if (!soundEnabled) return;
+      unlockAudio();
+      if (!audioCtx) return;
+      const startAt = audioCtx.currentTime + delayMs / 1000;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, startAt);
+      gain.gain.setValueAtTime(0.0001, startAt);
+      gain.gain.exponentialRampToValueAtTime(gainVal, startAt + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, startAt + durationMs / 1000);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(startAt);
+      osc.stop(startAt + durationMs / 1000 + 0.02);
+    }
+
+    function playGradeSound(hasWarning) {
+      if (!soundEnabled) return;
+      if (hasWarning) {
+        // Cảnh báo 2 tiếng trầm (trùng phiếu / vết xóa chưa sạch)
+        playTone(440, 140, 0, "triangle", 0.22);
+        playTone(330, 220, 170, "triangle", 0.22);
+      } else {
+        // Báo chấm xong mượt mà (2 nốt lên)
+        playTone(880, 110, 0, "sine", 0.18);
+        playTone(1174.66, 170, 120, "sine", 0.18);
+      }
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById("soundLabel").textContent = soundEnabled ? "BẬT" : "TẮT";
+      if (soundEnabled) {
+        unlockAudio();
+        playTone(987.77, 110, 0, "sine", 0.14);
+      }
+    }
+
     let stream = null;
     let autoScan = true;
     let answerKeys = JSON.parse(localStorage.getItem("omr_keys_v1") || "null") || {
@@ -411,6 +470,7 @@
     }
 
     async function startCamera() {
+      unlockAudio();
       try {
         if (stream) stream.getTracks().forEach(t => t.stop());
         stream = await navigator.mediaDevices.getUserMedia({
@@ -429,6 +489,7 @@
     }
 
     function captureAndGrade() {
+      unlockAudio();
       const video = document.getElementById("video");
       if (!video.srcObject) {
         document.getElementById("photoUpload").click();
@@ -536,7 +597,12 @@
         let alertHtml = `<div class="alert alert-ok"><b>Đã chấm xong!</b> SBD: <b>${sbd}</b> • Mã đề: <b>${code}</b> • Tổng điểm: <b>${total.toFixed(2)}</b></div>`;
         if (isDuplicate) alertHtml += `<div class="alert alert-danger">⚠️ <b>Cảnh báo trùng phiếu:</b> SBD ${sbd} (Mã đề ${code}) đã được chấm trước đó!</div>`;
         if (smudgeWarnings.length) alertHtml += `<div class="alert alert-warn">⚠️ <b>Nghi vấn xóa chưa sạch 100%:</b> ${smudgeWarnings.join("; ")}</div>`;
+        alertHtml += `<div style="display:flex;flex-direction:column;gap:8px;margin-top:8px;">
+          <button class="btn btn-secondary btn-sm" style="width:100%;" onclick="downloadHistoryImage(${record.id}, 'original')">⬇️ Tải ảnh gốc</button>
+          <button class="btn btn-primary btn-sm" style="width:100%;" onclick="downloadHistoryImage(${record.id}, 'graded')">⬇️ Tải ảnh đã chấm</button>
+        </div>`;
         document.getElementById("lastResultBox").innerHTML = alertHtml;
+        playGradeSound(Boolean(isDuplicate || smudgeWarnings.length));
         renderHistory();
       };
       img.src = originalDataUrl;
@@ -646,8 +712,16 @@
             ${h.smudge ? '<span class="pill pill-warn">Vết xóa chưa sạch</span>' : ''}
           </div>
           <div class="img-pair">
-            <div><img src="${h.originalImg}" alt="Gốc" /><div class="img-caption">Ảnh gốc</div></div>
-            <div><img src="${h.gradedImg}" alt="Đã chấm" /><div class="img-caption">Ảnh đã chấm</div></div>
+            <div>
+              <img src="${h.originalImg}" alt="Gốc" />
+              <div class="img-caption">Ảnh gốc</div>
+              <button class="btn btn-secondary btn-sm" style="width:100%;margin-top:6px;" onclick="downloadHistoryImage(${h.id}, 'original')">⬇️ Tải gốc</button>
+            </div>
+            <div>
+              <img src="${h.gradedImg}" alt="Đã chấm" />
+              <div class="img-caption">Ảnh đã chấm</div>
+              <button class="btn btn-primary btn-sm" style="width:100%;margin-top:6px;" onclick="downloadHistoryImage(${h.id}, 'graded')">⬇️ Tải đã chấm</button>
+            </div>
           </div>
         </div>
       `).join("");
@@ -661,6 +735,30 @@
           <td>${[h.isDuplicate ? "Trùng" : "", h.smudge ? "Xóa chưa sạch" : ""].filter(Boolean).join(", ") || "OK"}</td>
         </tr>
       `).join("");
+    }
+
+    function downloadDataUrl(dataUrl, filename) {
+      if (!dataUrl) {
+        alert("Không tìm thấy dữ liệu ảnh để tải.");
+        return;
+      }
+      const a = document.createElement("a");
+      a.href = dataUrl;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    }
+
+    function downloadHistoryImage(id, type) {
+      const h = history.find(item => item.id === id);
+      if (!h) return;
+      const isGraded = type === "graded";
+      const dataUrl = isGraded ? h.gradedImg : h.originalImg;
+      const safeSbd = String(h.sbd || "unknown").replace(/[^a-zA-Z0-9_-]/g, "");
+      const safeCode = String(h.code || "0000").replace(/[^a-zA-Z0-9_-]/g, "");
+      const suffix = isGraded ? "da_cham" : "goc";
+      downloadDataUrl(dataUrl, `phieu_${safeSbd}_${safeCode}_${suffix}.jpg`);
     }
 
     function clearHistory() {
