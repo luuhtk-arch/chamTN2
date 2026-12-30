@@ -1,141 +1,330 @@
 <!doctype html>
-<html lang="vi"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Chấm Nhanh</title>
-<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#123471">
-<meta name="claude:search" content="Ứng dụng chấm trắc nghiệm trên điện thoại: nhập đáp án, chụp phiếu trả lời để chấm, xem thống kê và in mẫu phiếu. Giao diện màu xanh mực, bốn thẻ.">
-<style>
-:root{color-scheme:light;--bg:#eef2fa;--card:#fff;--ink:#14213d;--blue:#123471;--on:#fff;--line:#c9d3e8;--ok:#14804a;--bad:#c23030;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0c1426;--card:#152038;--ink:#e8edf8;--blue:#8fb0ff;--on:#0c1426;--line:#304064;--ok:#4fd08c;--bad:#ff7b7b}}
-:root[data-theme=dark]{color-scheme:dark;--bg:#0c1426;--card:#152038;--ink:#e8edf8;--blue:#8fb0ff;--on:#0c1426;--line:#304064;--ok:#4fd08c;--bad:#ff7b7b}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
-main{max-width:560px;margin:auto;padding:12px}h1{font-size:1.4rem;color:var(--blue);margin:4px 0 10px}
-nav{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-bottom:12px}
-button,select,input,textarea,.file{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px}
-nav button{padding:8px 2px;font-size:.85rem}button,.file{cursor:pointer}.on,.file{background:var(--blue);color:var(--on);border-color:var(--blue);font-weight:600}
-.file{display:block;text-align:center;padding:14px;margin:10px 0}input[type=file]{position:absolute;opacity:0;width:1px}
-.row{display:grid;grid-template-columns:44px repeat(4,1fr);gap:6px;margin:4px 0;align-items:center}
-.row button{padding:5px}.row .key{border:2px solid var(--ok)}
-canvas,svg{width:100%;height:auto;border-radius:6px}.big{font-size:2.4rem;font-weight:700;color:var(--blue)}
-.bar{height:10px;background:var(--blue);border-radius:4px}table{width:100%;border-collapse:collapse}td{border-bottom:1px solid var(--line);padding:6px 2px}
-@media print{nav,h1,.noprint{display:none}main{max-width:none;padding:0}body{background:#fff}}
-</style></head><body><main>
-<h1>Chấm Nhanh</h1><nav id="nav"></nav><div id="view"></div>
-</main>
-<script src="xlsx.full.min.js"></script>
-<script>
-const $=s=>document.querySelector(s),tabs=["Bài thi","Đáp án","Chấm","Kết quả","Phiếu"];
-const SUB={"Toán":[12,4,6,.5],"Lí, Hóa, Sinh, Địa":[18,4,6,.25],"Sử, KTPL, Tin, Công nghệ":[24,4,0,.25],"Ngoại ngữ":[40,0,0,.25],"Tùy chỉnh":[40,8,6,.25]};
-let S={title:"Kiểm tra",sub:"Toán",n:[12,4,6],code:"0101",keys:{},list:[],names:""},tab=0,cur=null;
-try{Object.assign(S,JSON.parse(localStorage.getItem("chamnhanh2"))||{})}catch(e){}
-const save=()=>{try{localStorage.setItem("chamnhanh2",JSON.stringify(S))}catch(e){}},up=()=>{save();draw()};
-const esc=v=>String(v).replace(/[&<>"]/g,c=>"&#"+c.charCodeAt(0)+";");
-const num=v=>(v||"").trim().replace(".",",");
-const key=c=>S.keys[c]||{};
-function ids(){const[a,b,c]=S.n,r=[];for(let i=0;i<a;i++)r.push("I"+i);for(let q=0;q<b;q++)for(let k=0;k<4;k++)r.push("T"+q+k);for(let q=0;q<c;q++)r.push("N"+q);return r}
-const same=(x,y)=>!!y&&num(x)==num(y);
-function score(a,c){const k=key(c),[n1,n2,n3]=S.n,p3=SUB[S.sub][3];let t=0;
-for(let i=0;i<n1;i++)if(same(a["I"+i],k["I"+i]))t+=.25;
-for(let q=0;q<n2;q++){let d=0;for(let j=0;j<4;j++)if(same(a["T"+q+j],k["T"+q+j]))d++;t+=[0,.1,.25,.5,1][d]}
-for(let q=0;q<n3;q++)if(same(a["N"+q],k["N"+q]))t+=p3;
-const max=n1*.25+n2+n3*p3;return max?Math.round(t/max*1000)/100:0}
-const full=c=>ids().every(i=>key(c)[i]);
-const nameOf=sbd=>{for(const l of S.names.split("\n")){const m=l.trim().match(/^(\d+)[\s,;.]+(.+)$/);if(m&&+m[1]==+sbd)return m[2]}return""};
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#173a75">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Chấm TN">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <meta name="description" content="Ứng dụng chấm phiếu trắc nghiệm bằng camera, hỗ trợ phiếu BGD-TVL và BGD-HTK.">
+  <title>Chấm TN · V.1.1.042</title>
+  <link rel="stylesheet" href="styles.css?v=1.1.042">
+  <script defer src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <script defer src="app.js?v=1.1.042"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="Chấm TN">
+      <span class="brand-mark"><img src="assets/icon-192.png" alt="Logo Chấm TN" width="42" height="42"></span>
+      <span><b>Chấm TN <i class="version-badge">V.1.1.042</i></b><small>Copyright @ by TVL</small></span>
+    </a>
+    <div class="topbar-right">
+      <span class="privacy-pill"><i></i> Xử lý tại thiết bị</span>
+      <button class="button button-quiet install-app-btn" id="installAppBtn" type="button" hidden>＋ Cài app</button>
+      <button class="icon-btn" id="helpBtn" title="Hướng dẫn nhanh" aria-label="Hướng dẫn">?</button>
+    </div>
+  </header>
 
-function groups(){const g=[],D=[..."0123456789"],add=(id,l,p)=>g.push({id,l,p});
-const Y0=[130,152,175,198,221,243,266,289,311,334];
-[558,574,590,605,621,636,652,668].forEach((x,c)=>add("S"+c,D,Y0.map(y=>[x,y])));
-[707,723,739,754].forEach((x,c)=>add("M"+c,D,Y0.map(y=>[x,y])));
-for(let i=0;i<40;i++){const y=[446,464,481,498,516,534,552,569,586,604][i%10];add("I"+i,[..."ABCD"],[115,150,183,217].map(x=>[x+170*(i/10|0),y]))}
-[[115,149],[184,217],[286,320],[354,388],[455,489],[524,558],[626,660],[694,728]].forEach((xs,q)=>[700,718,735,752].forEach((y,k)=>add("T"+q+k,["Đ","S"],xs.map(x=>[x,y]))));
-[[110,133,157,180],[218,242,265,289],[327,350,374,397],[436,460,483,507],[545,568,592,615],[654,677,700,724]].forEach((xs,q)=>xs.forEach((x,c)=>{const l=[...D],y=[893,911,929,947,965,982,1001,1018,1036,1055];if(c==1||c==2){l.unshift(",");y.unshift(874)}if(c==0){l.unshift("-");y.unshift(856)}add("N"+q+"_"+c,l,y.map(v=>[x,v]))}));
-return g}
-let msg="";
-const labels=()=>ids().map(id=>{const m=+id.slice(1)+1;return[id,id[0]=="I"?"I."+m:id[0]=="N"?"III."+m:"II."+(+id[1]+1)+"abcd"[id[2]]]});
-function template(b){const t="Câu\t0101\t0102\n"+labels().map(l=>l[1]).join("\n");const fail=()=>{const o=$("#tpl");o.hidden=false;o.value=t;o.select()};navigator.clipboard?navigator.clipboard.writeText(t).then(()=>b.textContent="Đã chép, hãy dán vào Excel",fail):fail()}
-async function excel(inp){try{const f=inp.files[0];if(!f)return;if(!window.XLSX)throw 0;const wb=XLSX.read(await f.arrayBuffer()),rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false,defval:""});
-const map=Object.fromEntries(labels().map(([id,l])=>[l.toUpperCase(),id])),done=[];
-(rows[0]||[]).forEach((h,c)=>{const d=String(h).replace(/\D/g,"");if(!c||!d||d.length>4)return;const k={};for(const r of rows.slice(1)){const id=map[String(r[0]).replace(/\s/g,"").toUpperCase()];let v=String(r[c]).trim().toUpperCase();if(!id||!v)continue;if(id[0]=="T")v=v[0]=="Đ"||v[0]=="D"?"Đ":v[0]=="S"?"S":"";else if(id[0]=="I")v="ABCD".includes(v)?v:"";else v=num(v);if(v)k[id]=v}
-if(Object.keys(k).length){const code=d.padStart(4,"0");S.keys[code]=k;S.code=code;done.push(code+" ("+Object.keys(k).length+"/"+ids().length+" ý)")}});
-msg=done.length?"Đã nhập mã đề: "+done.join(", "):"Không thấy đáp án. Dòng đầu phải là Câu và các mã đề."}catch(e){msg="Không đọc được file này."}up()}
-function keyPhoto(r,cv){const code=/^\d{4}$/.test(r.md)?r.md:S.code,k={};for(const id of ids()){const v=r.a[id];if(v&&!v.includes("*"))k[id]=v}S.keys[code]=k;S.code=code;const miss=ids().length-Object.keys(k).length;msg="Đã đọc đáp án mã đề "+code+(miss?". Còn thiếu "+miss+" ý, hãy bổ sung bên dưới.":". Đủ đáp án, hãy xem lại.");keyImg=cv;up()}
-let keyImg=null;
-function xl(rows,name){if(!window.XLSX){alert("Chưa tải được thư viện Excel.");return}const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rows),"Sheet1");XLSX.writeFile(wb,name)}
-const dlTemplate=()=>xl([["Câu","0101","0102"],...labels().map(l=>[l[1]])],"mau-dap-an.xlsx");
-const dlResults=()=>xl([["SBD","Họ tên","Mã đề","Điểm"],...S.list.map(r=>[r.sbd,r.name,r.code,score(r.a,r.code)])],"ket-qua.xlsx");
-const F=["title","sub","n","code","keys","list","names"],pack=()=>JSON.parse(JSON.stringify(Object.fromEntries(F.map(k=>[k,S[k]]))));
-S.other=S.other||[];
-function newExam(){S.other.push(pack());Object.assign(S,{title:"Bài thi "+(S.other.length+1),code:"0101",keys:{},list:[]});cur=null;keyImg=null;msg="";up()}
-function openExam(i){const e=S.other.splice(i,1)[0];S.other.push(pack());Object.assign(S,e);cur=null;keyImg=null;msg="";up()}
-function stopCam(){clearTimeout(timer);if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;const b=$("#cam");if(b&&b.remove)b.remove()}
-async function startCam(){stopCam();live=true;const b=document.createElement("div");b.id="cam";
-b.style.cssText="position:fixed;inset:0;z-index:20;background:#000;color:#fff;display:flex;flex-direction:column;padding:env(safe-area-inset-top,0) 12px env(safe-area-inset-bottom,0)";
-b.innerHTML='<p>Đưa cả phiếu vào khung, thấy đủ 4 ô đen ở góc. Giữ yên tay.</p><video playsinline muted style="flex:1;min-height:0;width:100%;object-fit:contain"></video><button onclick="live=false;stopCam()">Đóng</button>';document.body.append(b);
-try{const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment",width:{ideal:2560},height:{ideal:1920}}});if(!b.isConnected){st.getTracks().forEach(t=>t.stop());return}stream=st}catch(e){stopCam();cur={err:"Không mở được camera. Hãy cho phép quyền camera, hoặc dùng nút Chụp phiếu."};draw();return}
-const v=b.querySelector("video");v.srcObject=stream;v.play();let last="";
-const tick=()=>{if(!stream)return;if(v.videoWidth){const k=Math.min(1,1800/Math.max(v.videoWidth,v.videoHeight)),cv=document.createElement("canvas");cv.width=v.videoWidth*k;cv.height=v.videoHeight*k;cv.getContext("2d").drawImage(v,0,0,cv.width,cv.height);const r=read(cv);
-const sig=r&&(r.sbd||r.md)?JSON.stringify([r.sbd,r.md,r.a]):"";if(sig&&sig==last){stopCam();if(navigator.vibrate)navigator.vibrate(150);cur={...r,code:S.keys[r.md]?r.md:S.code,cv,name:nameOf(r.sbd)};draw();return}last=sig}timer=setTimeout(tick,350)};tick()}
-async function namesXl(inp){try{const f=inp.files[0];if(!f)return;const wb=XLSX.read(await f.arrayBuffer()),rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false,defval:""});
-const l=rows.filter(r=>/^\d+$/.test(String(r[0]).trim())&&r[1]).map(r=>String(r[0]).trim()+", "+String(r[1]).trim());if(!l.length)throw 0;S.names=l.join("\n");up()}catch(e){alert("Cần file Excel có cột A là SBD, cột B là họ tên.")}}
-function backup(){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:"application/json"}));a.download="cham-nhanh-sao-luu.json";a.click()}
-async function restore(inp){try{const d=JSON.parse(await inp.files[0].text());if(!d.keys||!Array.isArray(d.list)||!Array.isArray(d.n))throw 0;Object.assign(S,d);S.other=d.other||[];cur=null;up()}catch(e){alert("File sao lưu không hợp lệ.")}}
-function solve(A){const n=8;for(let i=0;i<n;i++){let m=i;for(let r=i+1;r<n;r++)if(Math.abs(A[r][i])>Math.abs(A[m][i]))m=r;[A[i],A[m]]=[A[m],A[i]];
-for(let r=0;r<n;r++)if(r!=i){const f=A[r][i]/A[i][i];for(let c=i;c<=n;c++)A[r][c]-=f*A[i][c]}}return A.map((r,i)=>r[n]/r[i])}
+  <main class="shell">
+    <section class="intro-row">
+      <div>
+        <div class="eyebrow">CÔNG CỤ DÀNH CHO GIÁO VIÊN</div>
+        <h1>Chấm phiếu nhanh, <em>soát lỗi chắc.</em></h1>
+        <p>Nhận dạng phiếu bằng các ô vuông đen, tự căn chỉnh ảnh và đưa trường hợp nghi ngờ vào hàng chờ xác nhận.</p>
+      </div>
+      <div class="intro-note"><span class="note-icon">✦</span><span><b>Phiếu TLTN 2025</b><small>SBD 8 số · Mã đề 4 số · 3 phần</small></span></div>
+    </section>
 
-function read(cv){const g=cv.getContext("2d"),W=cv.width,H=cv.height,d=g.getImageData(0,0,W,H).data;
-const gray=new Float32Array(W*H),I=new Float64Array((W+1)*(H+1));
-for(let y=0;y<H;y++){let s=0;for(let x=0;x<W;x++){const p=y*W+x;gray[p]=d[p*4];s+=gray[p];I[(y+1)*(W+1)+x+1]=I[y*(W+1)+x+1]+s}}
-const R=W>>4,bin=new Uint8Array(W*H);
-for(let y=0;y<H;y++)for(let x=0;x<W;x++){const a=Math.max(0,x-R),b=Math.min(W,x+R+1),c=Math.max(0,y-R),e=Math.min(H,y+R+1),w=W+1;
-bin[y*W+x]=gray[y*W+x]<.72*(I[e*w+b]-I[c*w+b]-I[e*w+a]+I[c*w+a])/((b-a)*(e-c))?1:0}
-const seen=new Uint8Array(W*H),sq=[],min=(W*.012)**2,max=(W*.09)**2;
-for(let p=0;p<W*H;p++){if(!bin[p]||seen[p])continue;const st=[p];seen[p]=1;let n=0,sx=0,sy=0,x0=W,x1=0,y0=H,y1=0;
-while(st.length){const q=st.pop(),x=q%W,y=q/W|0;n++;sx+=x;sy+=y;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);
-for(const t of[x>0?q-1:-1,x<W-1?q+1:-1,q-W,q+W])if(t>=0&&t<W*H&&bin[t]&&!seen[t]){seen[t]=1;st.push(t)}}
-const bw=x1-x0+1,bh=y1-y0+1;if(n>min&&n<max&&bw/bh>.65&&bw/bh<1.55&&n/(bw*bh)>.81)sq.push({x:sx/n,y:sy/n,n})}
-const big=Math.max(...sq.map(s=>s.n),0),m=sq.filter(s=>s.n>big*.4);
-const C=[[0,0],[W,0],[0,H],[W,H]].map(([cx,cy])=>m.slice().sort((a,b)=>Math.hypot(a.x-cx,a.y-cy)-Math.hypot(b.x-cx,b.y-cy))[0]);
-if(m.length<4||new Set(C).size<4)return null;
-const A=[];[[52,50],[774,50],[52,1118],[774,1118]].forEach(([u,v],i)=>{const{x,y}=C[i];A.push([u,v,1,0,0,0,-u*x,-v*x,x],[0,0,0,u,v,1,-u*y,-v*y,y])});
-const h=solve(A),map=(u,v)=>{const z=h[6]*u+h[7]*v+1;return[(h[0]*u+h[1]*v+h[2])/z,(h[3]*u+h[4]*v+h[5])/z]};
-const val={},marks=[];for(const gr of groups()){const f=gr.p.map(([u,v])=>{let k=0,t=0;for(let du=-4;du<=4;du+=2)for(let dv=-4;dv<=4;dv+=2){const[x,y]=map(u+du,v+dv).map(Math.round);if(x>=0&&y>=0&&x<W&&y<H){t++;k+=bin[y*W+x]}}return t?k/t:0});
-const on=f.map((v,i)=>v>.5?i:-1).filter(i=>i>=0);val[gr.id]=on.length==1?gr.l[on[0]]:on.length?"*":"";on.forEach(i=>marks.push(map(...gr.p[i])))}
-g.lineWidth=2;g.strokeStyle="#1668e3";for(const[x,y]of marks){g.beginPath();g.arc(x,y,W*.008,0,7);g.stroke()}
-const join=(p,n)=>Array.from({length:n},(_,i)=>val[p+i]||(val[p+i]===""?"":"*")).join("");
-for(let q=0;q<6;q++)val["N"+q]=join("N"+q+"_",4);
-return{a:val,sbd:join("S",8),md:join("M",4)}}
+    <nav class="step-nav" aria-label="Quy trình chấm bài gồm 3 bước">
+      <button class="step active" data-step="1" type="button" aria-current="step"><span class="step-number" aria-hidden="true">1</span><b>Thiết lập</b></button>
+      <button class="step" data-step="2" type="button"><span class="step-number" aria-hidden="true">2</span><b>Chấm bài</b></button>
+      <button class="step" data-step="3" type="button"><span class="step-number" aria-hidden="true">3</span><b>Kết quả</b></button>
+    </nav>
 
-function photo(inp,isKey){const f=inp.files[0];if(!f)return;const im=new Image(),u=URL.createObjectURL(f);
-im.onload=()=>{const k=Math.min(1,1800/Math.max(im.width,im.height)),cv=document.createElement("canvas");cv.width=im.width*k;cv.height=im.height*k;cv.getContext("2d").drawImage(im,0,0,cv.width,cv.height);URL.revokeObjectURL(u);
-const r=read(cv);if(isKey){if(r)keyPhoto(r,cv);else{msg="Chưa thấy đủ 4 ô vuông đen ở bốn góc. Hãy chụp lại.";draw()}return}if(r){const code=S.keys[r.md]?r.md:S.code;cur={...r,code,cv,name:nameOf(r.sbd)}}else cur={err:"Chưa thấy đủ 4 ô vuông đen. Hãy chụp thẳng, đủ sáng, thấy trọn tờ phiếu."};draw()};
-im.onerror=()=>{cur={err:"Không mở được ảnh. Hãy chụp lại."};draw()};im.src=u}
+    <section id="step1" class="step-panel active">
+      <section class="panel session-manager" aria-label="Quản lý phiên làm việc">
+        <div class="panel-title">Phiên làm việc</div>
+        <div class="session-manager-main">
+          <label class="session-current-field">Phiên đang mở
+            <select id="sessionSelect" class="control" aria-label="Chọn phiên làm việc"></select>
+          </label>
+          <div class="session-manager-actions">
+            <button id="toggleSessionDetailsBtn" class="button button-quiet session-details-toggle" type="button" aria-haspopup="dialog">Xem chi tiết</button>
+            <button id="createSessionOpenBtn" class="button button-primary" type="button">＋ Tạo phiên mới</button>
+          </div>
+        </div>
+      </section>
 
-function setKey(id,v){const k=S.keys[S.code]=S.keys[S.code]||{};k[id]=v;up()}
-function setAns(id,v){cur.a[id]=v;draw()}
-function answers(a,fn,k){const[n1,n2,n3]=S.n;
-const row=(label,id,opts)=>`<div class="row"><b>${label}</b>${opts.map(o=>`<button class="${a[id]==o?"on":""} ${k&&k[id]==o?"key":""}" onclick="${fn}('${id}','${o}')">${o}</button>`).join("")}</div>`;
-let h="";if(n1)h+="<h3>Phần I</h3>";for(let i=0;i<n1;i++)h+=row(i+1,"I"+i,[..."ABCD"]);
-if(n2)h+="<h3>Phần II (Đúng / Sai)</h3>";for(let q=0;q<n2;q++)for(let j=0;j<4;j++)h+=row(q+1+"abcd"[j],"T"+q+j,["Đ","S"]);
-if(n3)h+="<h3>Phần III</h3>";for(let q=0;q<n3;q++)h+=`<p>Câu ${q+1} <input value="${esc(a["N"+q]||"")}" maxlength="4" onchange="${fn}('N${q}',num(this.value))">${k?" Đáp án: "+esc(k["N"+q]||""):""}</p>`;
-return h}
-function quick(v){const c=v.toUpperCase().replace(/[^ABCD]/g,"");if(!c)return;const k=S.keys[S.code]=S.keys[S.code]||{};[...c].slice(0,S.n[0]).forEach((x,i)=>k["I"+i]=x);up()}
-const codeSel=()=>`<input inputmode="numeric" maxlength="4" value="${S.code}" style="width:80px" onchange="S.code=this.value.replace(/\\D/g,'').padStart(4,'0').slice(-4);up()">`;
-function keep(){const r={name:cur.name,sbd:cur.sbd,code:cur.code,a:cur.a},i=S.list.findIndex(x=>x.sbd==r.sbd&&r.sbd);if(i<0)S.list.push(r);else S.list[i]=r;cur=null;up();if(live)startCam()}
-function two(b,f){if(b.dataset.ok)f();else{b.dataset.ok=1;b.textContent="Chạm lần nữa"}}
-function copy(){const t="SBD\tHọ tên\tMã đề\tĐiểm\n"+S.list.map(r=>[r.sbd,r.name,r.code,String(score(r.a,r.code)).replace(".",",")].join("\t")).join("\n");
-const fail=()=>{const o=$("#out");o.hidden=false;o.value=t;o.select()};navigator.clipboard?navigator.clipboard.writeText(t).then(()=>$("#cp").textContent="Đã sao chép",fail):fail()}
+      <div class="setup-grid setup-grid-reworked">
+        <aside class="panel subject-panel">
+          <details class="roster-details">
+            <summary>Danh sách Họ tên, SBD, Lớp, Phòng <small>(không bắt buộc)</small></summary>
+            <div class="roster-content">
+              <p class="roster-help">Nạp danh sách theo mẫu STT – Họ và tên – SBD – Lớp – Phòng để lọc kết quả theo từng phiên, phòng hoặc lớp. SBD là bắt buộc; họ tên, lớp và phòng có thể để trống. Vẫn hỗ trợ các mẫu Excel cũ.</p>
+              <div class="roster-actions">
+                <button id="downloadRosterTemplateBtn" class="button button-quiet" type="button">↓ Tải mẫu Excel</button>
+                <label class="button button-quiet file-button">Nạp Excel danh sách<input id="rosterFileInput" type="file" accept=".xlsx,.xls,.csv" hidden></label>
+                <button id="clearRosterBtn" class="text-button danger-text" type="button">Xóa danh sách</button>
+              </div>
+              <small id="rosterSummary" class="roster-summary">Chưa nạp danh sách học sinh</small>
+            </div>
+          </details>
+        </aside>
 
-function draw(){$("#nav").innerHTML=tabs.map((t,i)=>`<button class="${i==tab?"on":""}" onclick="tab=${i};draw()">${t}</button>`).join("");let h="";
-if(tab==0)h=`<p>Tên bài thi<br><input style="width:100%" value="${esc(S.title)}" onchange="S.title=this.value;up()"></p><p>Môn<br><select style="width:100%" onchange="S.sub=this.value;S.n=SUB[S.sub].slice(0,3);cur=null;up()">${Object.keys(SUB).map(k=>`<option ${k==S.sub?"selected":""}>${k}</option>`).join("")}</select></p>`+["I","II","III"].map((p,i)=>`<p>Số câu phần ${p} <input type="number" min="0" max="${[40,8,6][i]}" value="${S.n[i]}" style="width:80px" onchange="S.n[${i}]=Math.max(0,Math.min(${[40,8,6][i]},parseInt(this.value)||0));cur=null;up()"></p>`).join("")+`<label class="file">Nhập danh sách lớp từ Excel (A: SBD, B: họ tên)<input type="file" accept=".xlsx,.xls,.csv" onchange="namesXl(this)"></label><p>Danh sách lớp (mỗi dòng: SBD, họ tên)<textarea rows="6" style="width:100%" onchange="S.names=this.value;save()">${esc(S.names)}</textarea></p><button onclick="two(this,()=>{S.keys={};S.list=[];cur=null;up()})">Xóa đáp án và điểm của bài này</button> <button class="on" onclick="newExam()">+ Bài thi mới</button><h3>Bài thi khác</h3>${S.other.map((e,i)=>`<p><button onclick="openExam(${i})">${esc(e.title)} (${e.list.length} bài)</button> <button onclick="two(this,()=>{S.other.splice(${i},1);up()})">Xóa</button></p>`).join("")||"<p>Chưa có.</p>"}<h3>Sao lưu</h3><button onclick="backup()">Tải file sao lưu</button><label class="file">Khôi phục từ file<input type="file" accept=".json" onchange="restore(this)"></label>`;
-if(tab==1)h=`<label class="file">Nhập từ Excel<input type="file" accept=".xlsx,.xls,.csv" onchange="excel(this)"></label><button onclick="dlTemplate()">Tải mẫu Excel</button> <button onclick="template(this)">Chép mẫu</button><textarea id="tpl" hidden rows="5" style="width:100%"></textarea><label class="file">Chụp phiếu đáp án<input type="file" accept="image/*" capture="environment" onchange="photo(this,1)"></label><label class="file">Chọn ảnh phiếu đáp án<input type="file" accept="image/*" onchange="photo(this,1)"></label><p><b>${esc(msg)}</b></p><div id="kimg"></div><p>Mã đề ${codeSel()}</p><p>Đã lưu: ${Object.keys(S.keys).join(", ")||"chưa có"}</p>${S.n[0]?`<input style="width:100%" placeholder="Dán nhanh đáp án phần I: ABCD…" onchange="quick(this.value)">`:""}`+answers(key(S.code),"setKey");
-if(tab==2){h=`<button class="on" style="width:100%;padding:16px" onclick="startCam()">Quét liên tục (tự nhận phiếu)</button><p>Đã chấm ${S.list.length} bài</p><label class="file">Chụp phiếu<input type="file" accept="image/*" capture="environment" onchange="live=false;photo(this)"></label><label class="file">Chọn ảnh có sẵn<input type="file" accept="image/*" onchange="photo(this)"></label>`;
-if(cur&&cur.err)h+=`<p style="color:var(--bad)">${cur.err}</p>`;
-if(cur&&cur.a){const ok=full(cur.code);h+=`<div class="big">${ok?score(cur.a,cur.code)+" điểm":"Thiếu đáp án"}</div><div id="img"></div><p>SBD <input value="${esc(cur.sbd)}" onchange="cur.sbd=this.value;cur.name=nameOf(this.value)||cur.name;draw()"></p><p>Họ tên <input value="${esc(cur.name)}" oninput="cur.name=this.value"></p><p>Mã đề <input value="${esc(cur.code)}" onchange="cur.code=this.value;draw()"> (đọc được: ${esc(cur.md)||"trống"})</p>${ok?`<button class="on" style="width:100%" onclick="keep()">Lưu bài này</button>`:"<p>Nhập đủ đáp án cho mã đề này ở thẻ Đáp án.</p>"}<p>Chạm để sửa chỗ máy đọc sai. Viền xanh lá là đáp án đúng.</p>`+answers(cur.a,"setAns",key(cur.code))}}
-if(tab==3){const s=S.list.map(r=>score(r.a,r.code)),N=s.length;
-if(!N)h="<p>Chưa có bài nào. Sang thẻ Chấm để chụp phiếu đầu tiên.</p>";else{h=`<div class="big">${(s.reduce((a,b)=>a+b)/N).toFixed(2)}</div><p>Điểm trung bình, ${N} bài. Từ 5 điểm trở lên: ${s.filter(x=>x>=5).length}/${N}.</p><table>${S.list.map((r,i)=>`<tr><td>${esc(r.sbd)}<td>${esc(r.name)}<td>${esc(r.code)}<td><b>${s[i]}</b><td><button onclick="two(this,()=>{S.list.splice(${i},1);up()})">Xóa</button>`).join("")}</table><p><button class="on" onclick="dlResults()">Tải file Excel</button> <button id="cp" onclick="copy()">Sao chép sang Excel</button></p><textarea id="out" hidden rows="6" style="width:100%"></textarea><h3>Tỉ lệ đúng, mã đề ${S.code}</h3>${codeSel()}`;
-const g=S.list.filter(r=>r.code==S.code);if(g.length)for(const id of ids()){const p=Math.round(g.filter(r=>same(r.a[id],key(S.code)[id])).length/g.length*100),m=+id.slice(1);h+=`<div>${id[0]=="I"?"I."+(m+1):id[0]=="N"?"III."+(m+1):"II."+(+id[1]+1)+"abcd"[id[2]]}: ${p}%<div class="bar" style="width:${p}%"></div></div>`}}}
-if(tab==4)h=`<p><a class="file" href="phieu.pdf" target="_blank">Mở mẫu phiếu để in</a></p><p>Dùng đúng <b>Phiếu TLTN BGD, mã đề 4 số</b>. In khổ A4, tỉ lệ 100%, không cắt mất các ô vuông đen.</p><p>Học sinh tô đậm, kín ô. Khi chụp: đặt phiếu phẳng, đúng chiều, đủ sáng, thấy cả 4 ô vuông đen ở góc.</p><p>Phiếu đáp án: tô số mã đề và tất cả đáp án đúng trên cùng mẫu phiếu.</p>`;
-$("#view").innerHTML=h;if(tab==1&&keyImg)$("#kimg").append(keyImg);if(tab==2&&cur&&cur.cv)$("#img").append(cur.cv)}
-draw();
-if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
-</script></body></html>
+        <div class="panel key-panel key-panel-actions-only">
+          <div class="panel-title">Đáp án của phiên đang mở</div>
+          <div class="answer-entry-actions" aria-label="Cách nhập đáp án">
+            <button id="toggleManualAnswerBtn" class="button button-primary" type="button" aria-haspopup="dialog">Nhập thủ công</button>
+            <label class="button button-quiet file-button answer-excel-button">Nhập Excel<input id="keyFileInput" type="file" accept=".xlsx,.xls,.csv" hidden></label>
+            <button id="downloadKeyTemplate" class="button button-quiet answer-template-button" type="button">↓ Tải mẫu Excel</button>
+          </div>
+          <div class="answer-session-note" id="answerSessionNote">Đáp án được lưu riêng theo phiên đang mở.</div>
+        </div>
+      </div>
+
+      <!-- Compatibility fields used by existing session/config rendering; kept out of the visible workflow. -->
+      <div class="legacy-session-state" hidden aria-hidden="true">
+        <div id="activeSessionDetails" class="active-session-details"><div class="active-session-card" id="activeSessionSummary"></div></div>
+        <div id="activeSessionConfigDetails" class="active-session-config-details">
+          <select id="activeSessionFormSelect"><option value="BGD-HTK" selected>Phiếu BGD-HTK (mẫu cũ)</option><option value="BGD-HTK-NEW">Phiếu BGD-HTK (mẫu mới – ô tròn trống, số 0–9 bên cạnh)</option><option value="BGD-TVL">Phiếu BGD-TVL</option></select>
+          <div id="subjectSummary"></div>
+          <input id="countP1"><input id="countP2"><input id="countP3"><div id="scoringNote"></div>
+        </div>
+      </div>
+
+      <div class="bottom-actions">
+        <span class="subtle-copy">Tạo phiên, cấu hình bài thi và nạp đáp án trước khi chấm.</span>
+        <button class="button button-primary button-next" data-goto="2" type="button">Tiếp tục chấm bài <span>→</span></button>
+      </div>
+    </section>
+
+    <section id="step2" class="step-panel">
+      <div class="section-heading step-section-heading section-heading-compact">
+        <span class="live-tag">Xử lý trực tiếp trên thiết bị</span>
+      </div>
+      <div class="camera-grid">
+        <div class="panel camera-panel">
+          <div class="camera-head"><div><b>Camera chấm bài</b><small id="cameraSubline">Chưa kết nối camera</small></div><div class="camera-head-actions"><label class="switch-label"><input id="autoMode" type="checkbox" checked><span class="switch"></span><b>Tự động chấm</b></label><label class="switch-label scan-sbd-toggle" title="Tắt tùy chọn này nếu không cần đọc số báo danh"><input id="scanSbdMode" type="checkbox" checked><span class="switch"></span><b>Quét SBD</b></label><button id="startCameraBtn" class="button button-primary" type="button">Mở camera</button></div></div>
+          <div class="scan-session-context" id="scanSessionContext" aria-live="polite" aria-label="Phiên làm việc và môn thi đang chấm">
+            <div class="scan-session-item">
+              <span class="scan-session-label">PHIÊN</span>
+              <b id="scanSessionName">Chưa chọn phiên</b>
+            </div>
+            <span class="scan-session-divider" aria-hidden="true"></span>
+            <div class="scan-session-item scan-session-subject">
+              <span class="scan-session-label">MÔN</span>
+              <b id="scanSubjectName">Chưa chọn môn</b>
+              <small id="scanTemplateName">Phiếu BGD-HTK</small>
+            </div>
+            <span class="scan-session-divider scan-session-group-divider" aria-hidden="true"></span>
+            <div class="scan-session-item scan-session-group" id="scanLiveGroupContext" aria-live="polite">
+              <span class="scan-session-label" id="scanGroupDisplayLabel">PHÒNG ĐANG CHẤM</span>
+              <b id="scanGroupDisplayValue">Chưa chọn phòng</b>
+            </div>
+          </div>
+          <div class="scan-context-row scan-group-row">
+            <label>Chấm theo<select id="scanGroupMode" class="control"><option value="room">Phòng thi</option><option value="class">Lớp</option></select></label>
+            <label id="scanGroupLabel">Số phòng<input id="scanGroupValue" class="control" type="text" maxlength="40" placeholder="VD: 101 hoặc P.01" autocomplete="off"></label>
+            <div class="scan-group-history">
+              <label id="scanGroupSavedLabel">Phòng đã nhập
+                <select id="scanGroupSavedSelect" class="control" aria-label="Chọn phòng đã nhập trước đó"><option value="">Chọn phòng đã nhập</option></select>
+              </label>
+              <button id="deleteScanGroupSavedBtn" class="button button-quiet scan-group-delete" type="button" disabled title="Xóa mục đã chọn khỏi danh sách gợi ý">Xóa</button>
+            </div>
+            <input id="scanRoom" type="hidden"><input id="scanClass" type="hidden">
+            <small>Chọn lại phòng/lớp đã nhập trước đó hoặc nhập tên mới. Nút Xóa chỉ xóa mục khỏi danh sách gợi ý, không xóa phiếu đã chấm.</small>
+          </div>
+          <div class="camera-stage" id="cameraStage">
+            <video id="cameraVideo" playsinline muted></video>
+            <canvas id="cameraCanvas" hidden></canvas>
+            <svg class="sheet-candidate-overlay" id="sheetCandidateOverlay" aria-label="Chọn phiếu cần chấm"></svg>
+            <div class="camera-guide" id="cameraGuide">
+              <div class="guide-corner tl" data-corner="0"></div>
+              <div class="guide-corner tr" data-corner="1"></div>
+              <div class="guide-corner br" data-corner="2"></div>
+              <div class="guide-corner bl" data-corner="3"></div>
+              <div class="guide-center" id="guideCenter"><span>Canh đủ 4/4 góc phiếu</span><small>Nếu có nhiều phiếu, chạm chọn đúng khung · chỉ chấm khi đủ 4 góc</small></div>
+            </div>
+            <div class="camera-overlay-status" id="qualityStatus"><span class="status-dot"></span><span>Chờ camera</span></div>
+            <div class="camera-result-banner" id="cameraResultBanner" role="status" aria-live="polite" hidden>
+              <span class="camera-result-kicker" id="cameraResultKicker">ĐÃ CHẤM XONG</span>
+              <strong class="camera-result-total" id="cameraResultTotal">0,00</strong>
+              <span class="camera-result-unit" id="cameraResultUnit">ĐIỂM</span>
+              <span class="camera-result-parts" id="cameraResultParts">Phần I: — · Phần II: — · Phần III: —</span>
+            </div>
+          </div>
+          <div class="camera-controls"><button id="captureBtn" class="button button-capture" type="button" disabled><span class="shutter"></span> Chụp và chấm</button><button id="stopCameraBtn" class="button button-quiet" type="button" disabled>Đóng camera</button></div>
+        </div>
+        <aside class="panel scan-side">
+          <div class="scan-info-controls">
+            <button id="toggleScanDiagnosticsBtn" class="info-toggle-btn" type="button" aria-expanded="false" aria-controls="scanDiagnosticsDetails">＋ Hiện trạng thái quét &amp; chất lượng ảnh</button>
+          </div>
+          <div id="scanDiagnosticsDetails" class="scan-diagnostics-details" hidden>
+            <div class="panel-kicker">TRẠNG THÁI QUÉT</div>
+            <div class="scan-stat-grid"><div><strong id="scanCount">0</strong><small>Phiếu đã quét</small></div><div><strong id="reviewCount">0</strong><small>Cần rà soát</small></div></div>
+            <div class="divider"></div>
+            <div class="panel-kicker">KIỂM TRA CHẤT LƯỢNG ẢNH</div>
+            <div class="quality-item"><span>Nhận diện mốc</span><b id="markerQuality">Chưa có</b></div>
+            <div class="quality-item"><span>Độ nét</span><b id="sharpnessQuality">Chưa có</b></div>
+            <div class="quality-item"><span>Căn chỉnh</span><b id="alignQuality">Chưa có</b></div>
+            <div class="divider"></div>
+          </div>
+          <div class="panel-kicker">PHIẾU VỪA CHẤM</div>
+          <div id="lastScanCard" class="last-scan empty-state"><div class="empty-icon">▧</div><b>Chưa có phiếu</b><span>Ảnh và kết quả sẽ xuất hiện tại đây.</span></div>
+        </aside>
+      </div>
+      <div class="panel batch-panel"><div class="batch-panel-label"><div class="panel-kicker">CHẤM THEO LÔ</div></div><div class="batch-actions"><label class="button button-quiet file-button">Chọn nhiều ảnh<input id="batchFiles" type="file" accept="image/*" multiple hidden></label><button id="rescanSavedBtn" class="button button-quiet" type="button">Chấm lại ảnh đã lưu</button></div></div>
+      <div class="bottom-actions"><button class="button button-quiet" data-goto="1" type="button">← Quay lại thiết lập</button><button class="button button-primary button-next" data-goto="3" type="button">Xem bảng kết quả <span>→</span></button></div>
+    </section>
+
+    <section id="step3" class="step-panel">
+      <div class="section-heading section-heading-compact">
+        <span class="result-count" id="resultCountTag">0 phiếu</span>
+      </div>
+      <div class="summary-toggle-row">
+        <button id="toggleResultSummaryBtn" class="info-toggle-btn" type="button" aria-expanded="false" aria-controls="resultSummaryDetails">＋ Hiện thống kê</button>
+      </div>
+      <div class="result-summary-grid" id="resultSummaryDetails" hidden>
+        <div class="summary-card"><small>TỔNG PHIẾU</small><strong id="sumTotal">0</strong><span>Trong phiên chấm</span></div>
+        <div class="summary-card"><small>ĐIỂM TRUNG BÌNH</small><strong id="sumAverage">—</strong><span>Trên thang 10</span></div>
+        <div class="summary-card"><small>ĐẠT / 50% ĐIỂM</small><strong id="sumPass">0</strong><span>Số phiếu từ 5 điểm</span></div>
+        <div class="summary-card alert-summary"><small>CẦN RÀ SOÁT</small><strong id="sumReview">0</strong><span>Phiếu có cảnh báo</span></div>
+      </div>
+      <div class="panel results-panel">
+        <div class="results-toolbar"><div><div class="panel-kicker">DANH SÁCH BÀI CHẤM</div><h3>Kết quả từng thí sinh</h3></div><div class="result-actions"><input id="resultSearch" class="control search-control" type="search" placeholder="Tìm SBD / mã đề / phòng / lớp"><label class="scope-field"><span>1. Chọn phiên</span><select id="resultSessionSelect" class="control scope-control result-session-control" aria-label="Bước 1: Chọn phiên làm việc"><option value="">Chọn phiên làm việc</option></select></label><label class="scope-field"><span>2. Chọn phòng hoặc lớp</span><select id="resultGroupSelect" class="control scope-control result-group-control" aria-label="Bước 2: Chọn phòng hoặc lớp" disabled><option value="__all__">Tất cả phòng/lớp trong phiên</option></select></label><button id="exportExcelBtn" class="button button-primary" type="button">↓ Xuất Excel</button><button id="exportRosterExcelBtn" class="button button-quiet" type="button">↓ Xuất theo Họ và tên, SBD</button><button id="exportImagesBtn" class="button button-quiet" type="button">↓ Xuất bộ ảnh</button><button id="exportPdfBtn" class="button button-primary" type="button">↓ Xuất PDF ảnh đã chấm</button></div></div>
+        <div class="table-wrap"><table class="results-table"><thead><tr><th scope="col">SBD</th><th scope="col">Điểm</th><th scope="col">Trạng thái</th><th scope="col">Ảnh</th></tr></thead><tbody id="resultsBody"><tr><td colspan="4" class="table-empty">Chưa có dữ liệu. Hãy chấm ảnh ở Bước 2.</td></tr></tbody></table></div>
+        <div class="table-foot"><span id="tableFootText">Kết quả được lưu trên trình duyệt hiện tại.</span><button id="clearResultsBtn" class="text-button danger-text" type="button">Xóa kết quả phiên này</button></div>
+      </div>
+      <div class="panel export-panel"><div class="export-panel-label"><div class="panel-kicker">LƯU TRỮ & ĐỐI SOÁT</div></div><div class="export-actions"><button id="exportOriginalsBtn" class="button button-quiet" type="button">Ảnh gốc</button><button id="exportOverlaysBtn" class="button button-quiet" type="button">Ảnh đã chấm</button><label class="button button-quiet file-button">Chấm lại từ ảnh gốc<input id="rescoreFiles" type="file" accept="image/*" multiple hidden></label></div></div>
+      <div class="bottom-actions"><button class="button button-quiet" data-goto="2" type="button">← Quay lại chấm bài</button><span class="subtle-copy">Nhấn vào một dòng để chỉnh sửa thông tin hoặc đáp án.</span></div>
+    </section>
+  </main>
+
+  <div class="modal-backdrop workflow-modal" id="createSessionModal" aria-hidden="true">
+    <div class="modal-card workflow-modal-card" role="dialog" aria-modal="true" aria-labelledby="createSessionTitle">
+      <div class="modal-header"><div><div class="eyebrow">THIẾT LẬP PHIÊN</div><h3 id="createSessionTitle">Tạo phiên làm việc mới</h3></div><button id="closeCreateSessionBtn" class="icon-btn" type="button" aria-label="Đóng">×</button></div>
+      <div class="modal-body workflow-form-body">
+        <label class="workflow-field">Tên phiên làm việc<input id="newSessionName" class="control" maxlength="70" placeholder="VD: Kiểm tra học kỳ I - 12A" required></label>
+        <div class="workflow-form-grid">
+          <label class="workflow-field">Môn thi<select id="newSessionSubjectSelect" class="control"></select></label>
+          <label class="workflow-field">Loại phiếu<select id="newSessionFormSelect" class="control"><option value="BGD-HTK" selected>Phiếu BGD-HTK (mẫu cũ)</option><option value="BGD-HTK-NEW">Phiếu BGD-HTK (mẫu mới – ô tròn trống, số 0–9 bên cạnh)</option><option value="BGD-TVL">Phiếu BGD-TVL</option></select></label>
+        </div>
+        <div id="newCustomFields" class="new-custom-fields workflow-config-fields">
+          <div class="custom-fields-title">Số câu hỏi và điểm từng phần</div>
+          <div class="custom-fields-grid">
+            <label>Phần I · Số câu<input id="newCountP1" class="control" type="number" min="0" max="40" value="12"></label>
+            <label>Phần II · Số câu<input id="newCountP2" class="control" type="number" min="0" max="8" value="4"></label>
+            <label>Phần III · Số câu<input id="newCountP3" class="control" type="number" min="0" max="6" value="6"></label>
+            <label>Điểm / câu Phần I<input id="newP1Point" class="control" type="number" min="0" max="10" step="0.05" value="0.25"></label>
+            <label>Điểm tối đa / câu Phần II<input id="newP2Point" class="control" type="number" min="0" max="10" step="0.05" value="1"></label>
+            <label>Điểm / câu Phần III<input id="newP3Point" class="control" type="number" min="0" max="10" step="0.05" value="0.5"></label>
+          </div>
+          <small>Phần II vẫn chấm theo số ý đúng; điểm tối đa/câu được áp dụng theo cấu hình của phiên.</small>
+        </div>
+      </div>
+      <div class="modal-footer workflow-modal-footer">
+        <button id="cancelCreateSessionBtn" class="button button-quiet" type="button">Đóng không lưu</button>
+        <button id="createSessionBtn" class="button button-primary" type="button">Lưu phiên làm việc</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop workflow-modal" id="sessionDetailsModal" aria-hidden="true">
+    <div class="modal-card workflow-modal-card" role="dialog" aria-modal="true" aria-labelledby="sessionDetailsTitle">
+      <div class="modal-header"><div><div class="eyebrow">PHIÊN ĐANG MỞ</div><h3 id="sessionDetailsTitle">Thông tin phiên làm việc</h3></div><button id="closeSessionDetailsIconBtn" class="icon-btn" type="button" aria-label="Đóng">×</button></div>
+      <div class="modal-body workflow-form-body">
+        <label class="workflow-field">Tên phiên làm việc<input id="editSessionName" class="control" maxlength="70" required></label>
+        <div class="workflow-form-grid">
+          <label class="workflow-field">Môn thi<select id="editSessionSubjectSelect" class="control"></select></label>
+          <label class="workflow-field">Loại phiếu<select id="editSessionFormSelect" class="control"><option value="BGD-HTK" selected>Phiếu BGD-HTK (mẫu cũ)</option><option value="BGD-HTK-NEW">Phiếu BGD-HTK (mẫu mới – ô tròn trống, số 0–9 bên cạnh)</option><option value="BGD-TVL">Phiếu BGD-TVL</option></select></label>
+        </div>
+        <div class="new-custom-fields workflow-config-fields">
+          <div class="custom-fields-title">Số câu hỏi và điểm từng phần</div>
+          <div class="custom-fields-grid">
+            <label>Phần I · Số câu<input id="editCountP1" class="control" type="number" min="0" max="40"></label>
+            <label>Phần II · Số câu<input id="editCountP2" class="control" type="number" min="0" max="8"></label>
+            <label>Phần III · Số câu<input id="editCountP3" class="control" type="number" min="0" max="6"></label>
+            <label>Điểm / câu Phần I<input id="editP1Point" class="control" type="number" min="0" max="10" step="0.05"></label>
+            <label>Điểm tối đa / câu Phần II<input id="editP2Point" class="control" type="number" min="0" max="10" step="0.05"></label>
+            <label>Điểm / câu Phần III<input id="editP3Point" class="control" type="number" min="0" max="10" step="0.05"></label>
+          </div>
+          <small>Thay đổi cấu hình chỉ áp dụng cho phiên này; các phiên khác không bị ảnh hưởng.</small>
+        </div>
+        <div class="session-detail-meta" id="sessionDetailsMeta"></div>
+      </div>
+      <div class="modal-footer workflow-modal-footer session-details-footer">
+        <button id="deleteSessionBtn" class="button button-danger-quiet" type="button">Xóa phiên</button>
+        <span class="footer-spacer"></span>
+        <button id="closeSessionDetailsBtn" class="button button-quiet" type="button">Đóng không lưu</button>
+        <button id="saveSessionDetailsBtn" class="button button-primary" type="button">Lưu lại</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop workflow-modal" id="manualAnswerModal" aria-hidden="true">
+    <div class="modal-card workflow-modal-card answer-modal-card" role="dialog" aria-modal="true" aria-labelledby="manualAnswerTitle">
+      <div class="modal-header"><div><div class="eyebrow">ĐÁP ÁN CỦA PHIÊN</div><h3 id="manualAnswerTitle">Nhập đáp án thủ công</h3></div><button id="closeManualAnswerIconBtn" class="icon-btn" type="button" aria-label="Đóng">×</button></div>
+      <div id="manualAnswerPanel" class="modal-body manual-answer-panel">
+        <div class="subject-code-block">
+          <div class="panel-kicker">MÃ ĐỀ ĐANG SOẠN · <strong id="activeCodeLabel">0001</strong></div>
+          <div class="code-select-row"><select id="keyCodeSelect" class="control" aria-label="Chọn mã đề"></select><button id="addCodeBtn" class="button button-quiet" type="button">+ Mã đề</button></div>
+          <button id="removeCodeBtn" class="text-button danger-text" type="button">Xóa mã đề đang chọn</button>
+        </div>
+        <div class="answer-details-body">
+          <div class="key-toolbar">
+            <div><div class="panel-kicker">CHỈNH SỬA ĐÁP ÁN</div><h3>Nhập đáp án theo mã đề</h3><small id="keyCompletenessSummary">Đáp án chưa được nhập</small></div>
+          </div>
+          <div class="key-tabs" role="tablist">
+            <button class="key-tab active" data-keytab="p1" type="button">Phần I <small>Chọn A–D</small></button>
+            <button class="key-tab" data-keytab="p2" type="button">Phần II <small>Đúng / Sai</small></button>
+            <button class="key-tab" data-keytab="p3" type="button">Phần III <small>Trả lời ngắn</small></button>
+          </div>
+          <div id="keyEditor" class="key-editor"></div>
+          <section class="scoring-exception-section" aria-label="Thiết lập ngoại lệ chấm điểm">
+            <button id="toggleScoringExceptionsBtn" class="button button-quiet exception-toggle" type="button" aria-expanded="false">＋ Thiết lập ngoại lệ chấm điểm</button>
+            <div id="scoringExceptionsPanel" class="scoring-exceptions-panel" hidden>
+              <div class="exception-panel-heading"><b>Ngoại lệ chấm điểm · Mã đề <span id="exceptionCodeLabel">0001</span></b><small>Chỉ áp dụng cho mã đề này trong phiên đang mở.</small></div>
+              <div class="exception-tabs" role="tablist" aria-label="Phần cần thiết lập ngoại lệ">
+                <button class="exception-tab active" data-exception-tab="p1" type="button">Phần I</button>
+                <button class="exception-tab" data-exception-tab="p2" type="button">Phần II</button>
+                <button class="exception-tab" data-exception-tab="p3" type="button">Phần III</button>
+              </div>
+              <div id="scoringExceptionsEditor" class="scoring-exceptions-editor"></div>
+              <p class="exception-note">Ngoại lệ chỉ thay đổi cách tính điểm của câu/ý được chọn. Khi lưu đáp án, điểm các phiếu đã chấm thuộc đúng mã đề sẽ được tính lại.</p>
+            </div>
+          </section>
+          <div class="key-footer"><span id="keyCompleteness">Đáp án chưa được nhập</span></div>
+        </div>
+      </div>
+      <div class="modal-footer workflow-modal-footer">
+        <button id="closeManualAnswerBtn" class="button button-quiet" type="button">Đóng không lưu</button>
+        <button id="saveKeyBtn" class="button button-primary" type="button">Lưu đáp án</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop result-image-modal" id="resultImageModal" aria-hidden="true">
+    <div class="result-image-card" role="dialog" aria-modal="true" aria-labelledby="resultImageTitle">
+      <div class="result-image-header"><div><div class="eyebrow">ĐỐI SOÁT PHIẾU</div><h3 id="resultImageTitle">Ảnh phiếu đã chấm</h3><p id="resultImageNote">Ảnh overlay của phiếu đang chọn.</p></div><button id="closeResultImageBtn" class="icon-btn" type="button" aria-label="Đóng ảnh">×</button></div>
+      <div class="result-image-body"><img id="resultImagePreview" alt="Ảnh phiếu trắc nghiệm đã chấm" /></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="editModal" aria-hidden="true">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="editTitle">
+      <div class="modal-header"><div><div class="eyebrow">HIỆU CHỈNH BÀI CHẤM</div><h3 id="editTitle">Sửa kết quả phiếu</h3></div><button id="closeEditBtn" class="icon-btn" type="button" aria-label="Đóng">×</button></div>
+      <div id="editBody" class="modal-body"></div>
+      <div class="modal-footer"><button id="cancelEditBtn" class="button button-quiet" type="button">Hủy</button><button id="saveEditBtn" class="button button-primary" type="button">Lưu và tính lại điểm</button></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="help-modal" id="helpModal" aria-hidden="true"><div class="help-card"><button id="closeHelpBtn" class="icon-btn" type="button">×</button><div class="eyebrow">HƯỚNG DẪN NHANH</div><section class="help-templates" aria-label="Tải mẫu phiếu"><div class="help-templates-heading">TẢI MẪU PHIẾU TRẮC NGHIỆM</div><div class="help-template-actions"><a class="button button-primary help-template-link" href="./assets/phieu-BGD-HTK.pdf" download="Phieu-BGD-HTK-mau-cu.pdf">↓ Tải phiếu BGD-HTK mẫu cũ</a><a class="button button-quiet help-template-link" href="./assets/phieu-BGD-TVL.pdf" download="Phieu-BGD-TVL.pdf">↓ Tải phiếu BGD-TVL</a></div></section><p class="help-note">Phiếu BGD-HTK mẫu mới có vòng tròn trống và số 0–9 in bên cạnh: chọn “Phiếu BGD-HTK (mẫu mới)” khi tạo phiên. Tệp tải ở trên là mẫu HTK cũ.</p><h3>Quy trình chấm phiếu</h3><ol><li>Chọn môn, số câu và nhập đáp án theo từng mã đề hoặc nạp file Excel.</li><li>Chọn một cách phân loại: Phòng thi hoặc Lớp; nhập tên phòng/lớp, giữ điện thoại và phiếu theo chiều dọc, mở camera và canh các ô vuông đen ngoài phiếu vào 4 ô viền trong suốt. Ô nào khớp sẽ chuyển xanh lá chuối. App dùng trực tiếp hướng hình ảnh do điện thoại cung cấp, không xoay hoặc ép hướng.</li><li>Khi xác nhận đủ 4/4 góc, đủ mốc và ảnh rõ, app tự chấm nếu bật “Tự động”. Nếu phát hiện nhiều phiếu gần tương đương, chạm chọn đúng phiếu trước khi chấm. Phiếu thiếu góc sẽ không được chấm. Có thể tắt để chụp thủ công. Sau khi chấm, app phát âm báo và chờ phiếu kế tiếp.</li><li>Kiểm tra các cảnh báo màu cam/đỏ; nhấn vào dòng kết quả để sửa SBD, mã đề hoặc câu trả lời.</li><li>Xuất Excel và bộ ảnh gốc/ảnh đã chấm để lưu trữ, đối soát.</li></ol><p class="help-foot">Ảnh và đáp án được xử lý trong trình duyệt. Không gửi ảnh lên máy chủ của ứng dụng.</p></div></div>
+</body>
+</html>
