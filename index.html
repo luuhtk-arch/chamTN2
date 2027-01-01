@@ -774,7 +774,7 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
     <link id="pwa-manifest-link" rel="manifest" href="./manifest.json">
     <link id="pwa-favicon-link" rel="icon" type="image/png" href="./icon-192.png">
     <link id="pwa-apple-icon-link" rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
-    <title>Chấm Thi CV1239 (V1.1.002) - Precision OMR</title>
+    <title>Chấm Thi CV1239 (V1.1.003) - Precision OMR</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts: Inter -->
@@ -845,7 +845,7 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
                 <div class="min-w-0">
                     <div class="flex items-center gap-1.5">
                         <h1 class="font-bold text-sm sm:text-base leading-tight tracking-tight truncate">Chấm Thi CV1239</h1>
-                        <span id="app-version-badge" class="px-1.5 py-0.5 rounded-md text-[9px] font-bold tracking-wide bg-white/15 text-amber-200 border border-amber-300/40 shrink-0">V1.1.002</span>
+                        <span id="app-version-badge" class="px-1.5 py-0.5 rounded-md text-[9px] font-bold tracking-wide bg-white/15 text-amber-200 border border-amber-300/40 shrink-0">V1.1.003</span>
                     </div>
                     <div class="flex items-center gap-1.5 min-w-0 mt-0.5">
                         <p id="header-session-name" class="text-[10px] text-sky-200 font-medium truncate">Chưa chọn phiên</p>
@@ -1634,7 +1634,7 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
     const CLEAN_INITIAL_HTML = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
 
     // Single source of truth for app version (also drives Service Worker cache name)
-    const APP_VERSION = 'V1.1.002';
+    const APP_VERSION = 'V1.1.003';
     const STORAGE_KEY = 'chamthi_cv1239_state_v2';
 
     // =========================================================================
@@ -3075,11 +3075,14 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
     async function startCamera() {
         const myToken = ++camStartToken;
         setCameraUIState('loading');
-        setCamLoadingStep('Đang kiểm tra thiết bị & quyền Camera...');
+        setCamLoadingStep('Đang mở Camera sau...');
         stopCamera(false);
 
+        const ua = navigator.userAgent || '';
         const isIframe = window.self !== window.top;
-        const isInAppBrowser = /Zalo|FBAN|FBAV|Messenger|Instagram/i.test(navigator.userAgent || '');
+        const isInAppBrowser = /Zalo|FBAN|FBAV|Messenger|Instagram/i.test(ua);
+        const isMiBrowser = /MiuiBrowser|XiaoMi/i.test(ua);
+        const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
 
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
             let reason = 'Trình duyệt hiện tại chưa hỗ trợ mở Camera trực tiếp.';
@@ -3094,35 +3097,19 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
             return;
         }
 
-        // Pre-check permission status if supported (avoids hanging on Android PWA when blocked)
-        try {
-            if (navigator.permissions && navigator.permissions.query) {
-                const perm = await withTimeout(navigator.permissions.query({ name: 'camera' }), 1500);
-                if (myToken !== camStartToken) return;
-                if (perm && perm.state === 'denied') {
-                    setCameraUIState(
-                        'error',
-                        'Quyền Camera đang bị chặn',
-                        'Điện thoại đang chặn quyền Camera của trình duyệt/ứng dụng này.<br>Vào <b>Cài đặt điện thoại → Ứng dụng → Chrome (hoặc Chấm Thi 2025) → Quyền → Máy ảnh → Cho phép</b>, sau đó bấm <b>Thử lại</b>.'
-                    );
-                    return;
-                }
-            }
-        } catch (e) {}
-
-        // Use Android/iOS-friendly landscape-sensor constraints first, then graceful fallbacks
+        // IMPORTANT: Call getUserMedia IMMEDIATELY inside user gesture (do NOT await permissions.query first)
+        // Start with minimal constraints to avoid Android Camera2 HAL hangs on Xiaomi/Oppo/Vivo
         const constraintList = [
-            { video: { facingMode: { ideal: currentFacingMode }, width: { ideal: 1280 }, height: { ideal: 960 } }, audio: false },
-            { video: { facingMode: currentFacingMode }, audio: false },
-            { video: true, audio: false }
+            { label: 'Đang mở Camera sau (chuẩn nhanh)...', cfg: { video: { facingMode: { ideal: currentFacingMode } }, audio: false } },
+            { label: 'Đang thử mở Camera mặc định...', cfg: { video: true, audio: false } }
         ];
 
         let lastErr = null;
         for (let i = 0; i < constraintList.length; i++) {
             if (myToken !== camStartToken) return;
-            setCamLoadingStep(i === 0 ? 'Đang mở Camera sau...' : `Đang thử cấu hình tương thích (${i + 1}/${constraintList.length})...`);
+            setCamLoadingStep(constraintList[i].label);
             try {
-                const stream = await withTimeout(navigator.mediaDevices.getUserMedia(constraintList[i]), 7000, 'TimeoutError');
+                const stream = await withTimeout(navigator.mediaDevices.getUserMedia(constraintList[i].cfg), 4500, 'TimeoutError');
                 if (myToken !== camStartToken) {
                     stream.getTracks().forEach(t => t.stop());
                     return;
@@ -3131,34 +3118,50 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
                 break;
             } catch (err) {
                 lastErr = err;
-                if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError' || err.name === 'TimeoutError') break;
+                // Only stop immediately on explicit user denial; on TimeoutError or OverconstrainedError, try fallback { video: true }
+                if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') break;
             }
         }
 
         if (!camStream) {
             if (myToken !== camStartToken) return;
+            // Gather quick diagnostic info to pinpoint OS/Browser block
+            let camCountTxt = 'Không rõ';
+            try {
+                if (navigator.mediaDevices.enumerateDevices) {
+                    const devs = await withTimeout(navigator.mediaDevices.enumerateDevices(), 1500);
+                    const vidDevs = devs.filter(d => d.kind === 'videoinput');
+                    camCountTxt = `${vidDevs.length} camera`;
+                }
+            } catch (e) {}
+
+            const envLabel = isMiBrowser
+                ? 'Trình duyệt Mi Browser'
+                : (isStandalone ? 'App PWA (Màn hình chính)' : (/Chrome/i.test(ua) ? 'Google Chrome' : 'Trình duyệt web'));
+            const diagHtml = `<div class="mt-2 pt-2 border-t border-white/10 text-[10px] text-slate-400 text-left">• Môi trường: <b class="text-slate-200">${envLabel}</b> (${camCountTxt})<br>• Mã lỗi: <code class="text-amber-300">${lastErr ? (lastErr.name + (lastErr.message ? ': ' + lastErr.message.slice(0, 60) : '')) : 'Unknown'}</code></div>`;
+
             let title = 'Không thể mở Camera trực tiếp';
-            let detail = 'Vui lòng kiểm tra quyền truy cập máy ảnh của trình duyệt hoặc bấm <b>Chụp bằng Camera máy</b> bên dưới.';
+            let detail = 'Vui lòng kiểm tra quyền máy ảnh hoặc bấm <b>Chụp bằng Camera máy</b> bên dưới.';
             if (lastErr) {
                 if (lastErr.name === 'TimeoutError') {
-                    title = 'Camera phản hồi quá lâu (Quá giờ)';
-                    detail = 'Hệ điều hành Android/PWA chưa trả về luồng Camera (thường do chưa cấp quyền Máy ảnh cho <b>Chrome</b> hoặc ứng dụng khác đang giữ Camera).<br>Hãy kiểm tra <b>Cài đặt → Ứng dụng → Chrome → Quyền → Máy ảnh</b>, hoặc bấm <b>Chụp bằng Camera máy</b> bên dưới để chấm ngay!';
+                    title = 'Camera không phản hồi (Quá giờ)';
+                    detail = isMiBrowser
+                        ? '<b>Trình duyệt mặc định Xiaomi (Mi Browser)</b> thường chặn Camera trực tiếp trong PWA. Hãy mở link bằng <b>Google Chrome</b> và cài lại App, hoặc bấm <b>Chụp bằng Camera máy</b> bên dưới!'
+                        : 'Hệ điều hành chưa cấp luồng Camera cho trình duyệt/PWA. Hãy vào <b>Cài đặt → Ứng dụng → Chrome → Quyền → Máy ảnh → Cho phép</b> (và tắt ứng dụng khác đang dùng Camera), hoặc bấm <b>Chụp bằng Camera máy</b> để chấm ngay!';
                 } else if (lastErr.name === 'NotAllowedError' || lastErr.name === 'PermissionDeniedError') {
                     title = 'Chưa được cấp quyền Camera';
                     detail = isIframe
-                        ? 'Khung <b>Preview</b> đang chặn quyền Camera. Hãy bấm <b>Chụp bằng Camera máy</b> hoặc mở trên trình duyệt.'
-                        : 'Bạn đã từ chối quyền Camera. Hãy vào <b>Cài đặt điện thoại → Ứng dụng → Chrome → Quyền → Máy ảnh → Cho phép</b> rồi bấm <b>Thử lại</b>.';
+                        ? 'Khung <b>Preview</b> đang chặn quyền Camera. Hãy bấm <b>Chụp bằng Camera máy</b>.'
+                        : 'Quyền Camera đang bị từ chối. Hãy bấm biểu tượng <b>ổ khóa / cài đặt</b> trên thanh địa chỉ hoặc vào <b>Cài đặt điện thoại → Ứng dụng → Chrome → Quyền → Máy ảnh → Cho phép</b>.';
                 } else if (lastErr.name === 'NotFoundError' || lastErr.name === 'DevicesNotFoundError') {
                     title = 'Không tìm thấy Camera';
-                    detail = 'Thiết bị không có máy ảnh hoặc máy ảnh chưa kết nối. Hãy dùng nút <b>Chọn ảnh</b> hoặc <b>Test Lab</b>.';
+                    detail = 'Thiết bị không có máy ảnh hoặc trình duyệt không thấy cảm biến ảnh. Hãy dùng nút <b>Chụp bằng Camera máy</b> hoặc <b>Chọn ảnh</b>.';
                 } else if (lastErr.name === 'NotReadableError') {
                     title = 'Camera đang bận';
-                    detail = 'Một ứng dụng khác đang sử dụng Camera. Hãy đóng ứng dụng đó rồi bấm <b>Thử lại</b>.';
-                } else {
-                    detail = `Chi tiết lỗi: <code>${lastErr.name || 'Error'}</code>. Bạn vẫn có thể bấm <b>Chụp bằng Camera máy</b> để chấm bài bình thường.`;
+                    detail = 'Một ứng dụng khác đang giữ Camera. Hãy đóng hẳn các ứng dụng nền rồi bấm <b>Thử lại</b>.';
                 }
             }
-            setCameraUIState('error', title, detail);
+            setCameraUIState('error', title, detail + diagHtml);
             return;
         }
 
@@ -3170,7 +3173,6 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
             video.setAttribute('webkit-playsinline', '');
             video.srcObject = camStream;
 
-            // Wait for video metadata (with timeout) before calling play()
             await withTimeout(new Promise((resolve) => {
                 if (video.readyState >= 1) { resolve(); return; }
                 const onMeta = () => { video.removeEventListener('loadedmetadata', onMeta); resolve(); };
@@ -3182,7 +3184,6 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
             try {
                 await withTimeout(video.play(), 3000, 'PlayTimeout');
             } catch (playErr) {
-                // On some Android WebAPKs, autoplay already starts video and play() rejects with AbortError
                 if (video.readyState < 2 && video.paused) throw playErr;
             }
 
@@ -3191,6 +3192,14 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
             checkTorchSupport();
             startQualityGateOverlay();
             if (document.getElementById('opt-auto-capture').checked) toggleAutoCapture();
+
+            // Non-blocking resolution boost after live preview is already visible
+            try {
+                const track = camStream.getVideoTracks()[0];
+                if (track && track.applyConstraints) {
+                    track.applyConstraints({ width: { ideal: 1280 }, height: { ideal: 960 } }).catch(() => {});
+                }
+            } catch (e) {}
         } catch (e) {
             if (myToken !== camStartToken) return;
             stopCamera(false);
