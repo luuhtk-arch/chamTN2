@@ -1,4 +1,4 @@
-HUONG DAN CAI APP CHAM THI CV1239 (V1.1.009) LEN NETLIFY / GITHUB PAGES
+HUONG DAN CAI APP CHAM THI CV1239 (V1.1.010) LEN NETLIFY / GITHUB PAGES
 1. Giai nen file zip nay ra mot thu muc.
 2. Tai de tat ca cac file ben trong (dac biet la index.html, sw.js, manifest.json, icon-*.png) len GitHub Pages hoac keo thu muc len https://app.netlify.com/drop
 3. Mo link HTTPS tren dien thoai (Safari cho iPhone / Chrome cho Android).

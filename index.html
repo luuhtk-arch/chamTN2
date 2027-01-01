@@ -774,7 +774,7 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
     <link id="pwa-manifest-link" rel="manifest" href="./manifest.json">
     <link id="pwa-favicon-link" rel="icon" type="image/png" href="./icon-192.png">
     <link id="pwa-apple-icon-link" rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
-    <title>Chấm Thi CV1239 (V1.1.009) - Precision OMR</title>
+    <title>Chấm Thi CV1239 (V1.1.010) - Precision OMR</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts: Inter -->
@@ -851,7 +851,7 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
                 <div class="min-w-0">
                     <div class="flex items-center gap-1.5">
                         <h1 class="font-bold text-sm sm:text-base leading-tight tracking-tight truncate">Chấm Thi CV1239</h1>
-                        <span id="app-version-badge" class="px-1.5 py-0.5 rounded-md text-[9px] font-bold tracking-wide bg-white/15 text-amber-200 border border-amber-300/40 shrink-0">V1.1.009</span>
+                        <span id="app-version-badge" class="px-1.5 py-0.5 rounded-md text-[9px] font-bold tracking-wide bg-white/15 text-amber-200 border border-amber-300/40 shrink-0">V1.1.010</span>
                     </div>
                     <div class="flex items-center gap-1.5 min-w-0 mt-0.5">
                         <p id="header-session-name" class="text-[10px] text-sky-200 font-medium truncate">Chưa chọn phiên</p>
@@ -1627,7 +1627,7 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
                     <div class="bg-amber-50/80 border border-amber-200 rounded-xl p-3 space-y-2 text-[11px]">
                         <div class="flex items-center justify-between">
                             <span class="font-semibold text-slate-700">Phiên bản đang chạy:</span>
-                            <b id="pwa-chk-ver" class="text-brand-700">V1.1.009</b>
+                            <b id="pwa-chk-ver" class="text-brand-700">V1.1.010</b>
                         </div>
                         <div class="flex items-start justify-between gap-2">
                             <span class="font-semibold text-slate-700 shrink-0">Bộ nhớ đệm Offline:</span>
@@ -1691,7 +1691,7 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
     <!-- ================================================================= -->
     <script>
     let CLEAN_INITIAL_HTML = '';
-    const APP_VERSION = 'V1.1.009';
+    const APP_VERSION = 'V1.1.010';
     const STORAGE_KEY = 'chamthi_cv1239_state_v2';
     const DISABLE_SW_KEY = 'chamthi_disable_sw_v1';
 
@@ -3458,219 +3458,38 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
 
     async function startCamera(preferredDeviceId = null) {
         const myToken = ++camStartToken;
-        const hadActiveStream = Boolean(camStream);
-        setCameraUIState('loading');
-        setCamLoadingStep(preferredDeviceId ? 'Đang mở Camera đã chọn...' : 'Đang kết nối Camera...');
-        const secEl = document.getElementById('cam-loading-sec');
-        if (secEl) secEl.innerText = '(0s)';
         stopCamera(false);
         camIsStarting = true;
-
-        const tStart = Date.now();
-        clearCamElapsedTimer();
-        camElapsedTimer = setInterval(() => {
-            if (myToken !== camStartToken || !camIsStarting) {
-                clearCamElapsedTimer();
-                return;
-            }
-            const s = Math.floor((Date.now() - tStart) / 1000);
-            const el = document.getElementById('cam-loading-sec');
-            if (el) el.innerText = `(${s}s/18s)`;
-            if (!document.hasFocus()) {
-                setCamLoadingStep('Cửa sổ đang mất tiêu điểm — hãy bấm vào màn hình này!');
-            }
-        }, 500);
-
-        // Give Android/Xiaomi camera driver time to release hardware when switching camera
-        if (hadActiveStream) {
-            setCamLoadingStep('Đang giải phóng Camera cũ...');
-            await new Promise(r => setTimeout(r, 350));
-            if (myToken !== camStartToken) return;
-        }
-
-        const ua = navigator.userAgent || '';
-        const isMobile = /Android|iPhone|iPad|iPod/i.test(ua);
-        const isIframe = window.self !== window.top;
-        const isInAppBrowser = /Zalo|FBAN|FBAV|Messenger|Instagram/i.test(ua);
-        const isMiBrowser = /MiuiBrowser|XiaoMi/i.test(ua);
-        const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+        setCameraUIState('loading');
+        setCamLoadingStep('Đang gọi getUserMedia()...');
+        const secEl = document.getElementById('cam-loading-sec');
+        if (secEl) secEl.innerText = '';
 
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-            clearCamElapsedTimer();
             camIsStarting = false;
-            let reason = 'Trình duyệt hiện tại chưa hỗ trợ mở Camera trực tiếp.';
-            if (location.protocol === 'file:') {
-                reason = 'Bạn đang mở trực tiếp file <b>.html</b> từ bộ nhớ máy. Trình duyệt yêu cầu chạy qua <b>HTTPS</b> (GitHub Pages / Netlify) để mở Camera trực tiếp. Bạn có thể bấm <b>Camera máy</b> ngay bên dưới.';
-            } else if (!window.isSecureContext && location.protocol === 'http:') {
-                reason = 'Trang web đang chạy qua giao thức <b>HTTP</b> không bảo mật nên trình duyệt chặn Camera. Hãy dùng đường link <b>HTTPS</b>.';
-            } else if (isInAppBrowser) {
-                reason = 'Bạn đang mở trong trình duyệt của <b>Zalo / Messenger</b>. Hãy mở đường link bằng <b>Safari</b> (iPhone) hoặc <b>Chrome</b> (Android), hoặc dùng nút <b>Camera máy</b>.';
-            } else if (isIframe) {
-                reason = 'Khung xem trước (Preview) đang chặn quyền Camera trực tiếp. Hãy dùng nút <b>Camera máy</b> hoặc <b>Test Lab</b> để thử ngay!';
-            }
-            lastCameraDiagText = `Phiên bản: ${APP_VERSION}\nURL: ${location.href}\nLý do: getUserMedia unavailable (secure=${window.isSecureContext}, iframe=${isIframe})`;
-            setCameraUIState('error', 'Camera trực tiếp bị trình duyệt hạn chế', reason);
+            setCameraUIState(
+                'error',
+                'Trình duyệt không hỗ trợ Camera trực tiếp',
+                'Hãy mở bằng đường link <b>HTTPS</b> trên Chrome/Safari, hoặc bấm nút <b>Camera máy</b> bên dưới.'
+            );
             return;
         }
 
-        const primaryConstraints = preferredDeviceId
+        const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+        const constraints = preferredDeviceId
             ? { video: { deviceId: { exact: preferredDeviceId } }, audio: false }
             : (isMobile
                 ? { video: { facingMode: { ideal: currentFacingMode } }, audio: false }
                 : { video: true, audio: false });
 
-        let permState = 'unknown';
-        let lastErr = null;
-
-        // Defer permissions query slightly so the very first action on user click is getUserMedia()
-        const permProbeTimer = setTimeout(() => {
-            if (myToken !== camStartToken || camStream) return;
-            if (navigator.permissions && navigator.permissions.query) {
-                navigator.permissions.query({ name: 'camera' }).then((res) => {
-                    permState = res.state;
-                    if (myToken !== camStartToken || camStream) return;
-                    if (res.state === 'prompt') {
-                        setCamLoadingStep('Hãy bấm "Cho phép" (Allow) trên thanh địa chỉ trình duyệt!');
-                    } else if (res.state === 'granted') {
-                        setCamLoadingStep('Đã có quyền • Đang đợi phần cứng Camera phản hồi...');
-                    } else if (res.state === 'denied') {
-                        setCamLoadingStep('Quyền Máy ảnh đang bị trình duyệt chặn.');
-                    }
-                }).catch(() => {});
-            }
-        }, 120);
-
-        const slowHintTimer = setTimeout(() => {
-            if (myToken !== camStartToken || camStream) return;
-            if (permState === 'prompt') {
-                setCamLoadingStep('Vẫn đang chờ bạn bấm "Cho phép" quyền Máy ảnh (góc trên trình duyệt)...');
-            } else {
-                setCamLoadingStep('Camera phản hồi chậm — có thể tab/app khác đang giữ hoặc trình duyệt bị treo luồng.');
-            }
-        }, 5000);
-
         try {
-            camStream = await requestCameraStreamSafe(primaryConstraints, 18000, myToken);
-        } catch (err) {
-            lastErr = err;
-            if (preferredDeviceId && (err.name === 'OverconstrainedError' || err.name === 'NotFoundError')) {
-                setCamLoadingStep('Đang thử mở lại Camera không ép thiết bị...');
-                try {
-                    camStream = await requestCameraStreamSafe({ video: { deviceId: { ideal: preferredDeviceId } }, audio: false }, 12000, myToken);
-                    lastErr = null;
-                } catch (err2) {
-                    lastErr = err2;
-                }
-            } else if (isMobile && err.name !== 'TimeoutError' && err.name !== 'AbortError' && err.name !== 'NotAllowedError' && err.name !== 'PermissionDeniedError') {
-                setCamLoadingStep('Đang thử mở Camera mặc định...');
-                try {
-                    camStream = await requestCameraStreamSafe({ video: true, audio: false }, 12000, myToken);
-                    lastErr = null;
-                } catch (err2) {
-                    lastErr = err2;
-                }
+            const stream = await navigator.mediaDevices.getUserMedia(constraints);
+            if (myToken !== camStartToken) {
+                try { stream.getTracks().forEach(t => t.stop()); } catch (e) {}
+                return;
             }
-        } finally {
-            clearTimeout(permProbeTimer);
-            clearTimeout(slowHintTimer);
-        }
+            camStream = stream;
 
-        if (myToken !== camStartToken) return;
-
-        if (!camStream) {
-            clearCamElapsedTimer();
-            camIsStarting = false;
-            let vidDevs = [];
-            let camCountTxt = 'Không rõ';
-            try {
-                if (navigator.mediaDevices.enumerateDevices) {
-                    const devs = await withTimeout(navigator.mediaDevices.enumerateDevices(), 1500);
-                    vidDevs = devs.filter(d => d.kind === 'videoinput');
-                    camCountTxt = `${vidDevs.length} camera`;
-                }
-            } catch (e) {}
-
-            let cacheListTxt = 'Không có';
-            try {
-                if ('caches' in window) {
-                    const ks = await withTimeout(caches.keys(), 1000);
-                    cacheListTxt = ks.length ? ks.join(', ') : 'Trống';
-                }
-            } catch (e) {}
-
-            const swActive = 'serviceWorker' in navigator && Boolean(navigator.serviceWorker.controller);
-            const swDisabled = PWAManager.isSwDisabled();
-            const envLabel = isMiBrowser
-                ? 'Mi Browser'
-                : (isStandalone ? 'App PWA (Màn hình chính)' : (/Chrome/i.test(ua) ? 'Google Chrome' : (/Safari/i.test(ua) ? 'Safari' : 'Trình duyệt web')));
-            const permLabel = permState === 'granted' ? 'Đã cấp quyền' : (permState === 'denied' ? 'Bị chặn' : (permState === 'prompt' ? 'Chưa bấm Cho phép' : 'Chưa rõ'));
-            const focusLabel = document.hasFocus() ? 'Có' : 'Không (mất focus)';
-            const errCodeStr = lastErr ? (lastErr.name + (lastErr.message ? ': ' + lastErr.message.slice(0, 70) : '')) : 'Unknown';
-
-            lastCameraDiagText = [
-                `Phiên bản: ${APP_VERSION} | Mạng: ${navigator.onLine ? 'Online' : 'Offline'}`,
-                `SW: ${swActive ? 'Đang bật' : (swDisabled ? 'Đã tắt (Online)' : 'Không')} | Cache: ${cacheListTxt}`,
-                `Môi trường: ${envLabel} | Camera: ${camCountTxt}`,
-                `Quyền: ${permLabel} | Tiêu điểm: ${focusLabel}`,
-                `URL: ${location.origin}${location.pathname} | HTTPS: ${window.isSecureContext ? 'Có' : 'Không'} | Iframe: ${isIframe ? 'Có' : 'Không'}`,
-                `Mã lỗi: ${errCodeStr}`
-            ].join('\n');
-
-            const diagHtml = `<div class="mt-2 pt-2 border-t border-white/10 text-[10px] text-slate-300 text-left space-y-0.5 break-words">
-                <div>• Phiên bản: <b class="text-amber-200">${APP_VERSION}</b> • Mạng: <b>${navigator.onLine ? 'Online' : 'Offline'}</b></div>
-                <div>• SW: <b class="${swActive ? 'text-emerald-300' : 'text-sky-300'}">${swActive ? 'Đang bật' : (swDisabled ? 'Đã tắt (Online)' : 'Không')}</b> • Cache: <span class="text-slate-200">${escapeHtml(cacheListTxt)}</span></div>
-                <div>• Môi trường: <b>${envLabel}</b> (${camCountTxt})</div>
-                <div>• Quyền: <b class="text-sky-300">${permLabel}</b> • Tiêu điểm: <b>${focusLabel}</b></div>
-                <div>• Mã lỗi: <code class="text-amber-300">${escapeHtml(errCodeStr)}</code></div>
-            </div>`;
-
-            const selectableDevs = vidDevs.filter(d => Boolean(d.deviceId));
-            let deviceBtnsHtml = '';
-            if (selectableDevs.length > 0 && lastErr && lastErr.name === 'TimeoutError') {
-                deviceBtnsHtml = `<div class="mt-2 pt-2 border-t border-white/10 space-y-1.5 text-left">
-                    <p class="text-[10px] text-sky-200 font-semibold">Thử mở trực tiếp từng Camera:</p>
-                    <div class="flex flex-wrap gap-1.5">
-                        ${selectableDevs.map((d, i) => {
-                            const label = d.label ? d.label.slice(0, 28) : `Camera #${i + 1}`;
-                            return `<button type="button" data-did="${escapeHtml(d.deviceId)}" onclick="startCamera(this.dataset.did)" class="bg-sky-500/20 hover:bg-sky-500/35 text-sky-100 border border-sky-400/35 text-[10px] font-bold px-2.5 py-1.5 rounded-lg transition">${escapeHtml(label)}</button>`;
-                        }).join('')}
-                    </div>
-                </div>`;
-            }
-
-            let title = 'Không thể mở Camera trực tiếp';
-            let detail = 'Vui lòng kiểm tra quyền máy ảnh hoặc bấm <b>Camera máy</b> bên dưới.';
-            if (lastErr) {
-                if (lastErr.name === 'TimeoutError') {
-                    title = 'Camera không phản hồi (Quá 18 giây)';
-                    if (permState === 'prompt') {
-                        detail = 'Trình duyệt đang chờ bạn bấm <b>Cho phép (Allow)</b> trên thanh địa chỉ nhưng chưa nhận được xác nhận. Hãy bấm <b>Thử lại</b> rồi bấm <b>Cho phép</b>.';
-                    } else if (swActive) {
-                        detail = 'Trình duyệt chưa trả về luồng hình khi đang bật <b>Offline sẵn sàng</b>. Hãy bấm nút xanh <b>Tắt Offline (Dùng Online)</b> bên dưới để chạy trực tiếp (giữ nguyên toàn bộ điểm), đồng thời đóng các tab/app khác đang giữ Camera.';
-                    } else if (isMiBrowser) {
-                        detail = '<b>Mi Browser</b> thường chặn Camera trong PWA. Hãy mở link bằng <b>Google Chrome</b>, hoặc dùng nút <b>Camera máy</b>.';
-                    } else {
-                        detail = 'Phần cứng Camera đang bị ứng dụng khác (Zalo, Zoom, tab khác...) giữ hoặc trình duyệt chưa nhả thiết bị. Hãy đóng hẳn Chrome/app khác đang dùng Camera, hoặc bấm <b>Thử mở trực tiếp từng Camera</b> bên dưới.';
-                    }
-                } else if (lastErr.name === 'NotAllowedError' || lastErr.name === 'PermissionDeniedError') {
-                    title = 'Chưa được cấp quyền Camera';
-                    detail = isIframe
-                        ? 'Khung <b>Preview</b> đang chặn quyền Camera. Hãy bấm <b>Camera máy</b>.'
-                        : 'Quyền Camera đang bị từ chối. Hãy bấm biểu tượng <b>ổ khóa / cài đặt</b> trên thanh địa chỉ → bật <b>Máy ảnh (Cho phép)</b> rồi tải lại trang.';
-                } else if (lastErr.name === 'NotFoundError' || lastErr.name === 'DevicesNotFoundError') {
-                    title = 'Không tìm thấy Camera';
-                    detail = 'Thiết bị không có máy ảnh hoặc trình duyệt không thấy cảm biến ảnh. Hãy dùng nút <b>Camera máy</b> hoặc <b>Chọn ảnh</b>.';
-                } else if (lastErr.name === 'NotReadableError') {
-                    title = 'Camera đang bận';
-                    detail = 'Một ứng dụng khác đang giữ Camera. Hãy đóng hẳn các ứng dụng nền rồi bấm <b>Thử lại</b>.';
-                }
-            }
-            setCameraUIState('error', title, detail + diagHtml + deviceBtnsHtml);
-            return;
-        }
-
-        try {
-            setCamLoadingStep('Đang phát luồng hình ảnh...');
             const video = document.getElementById('camera-video');
             video.muted = true;
             video.autoplay = true;
@@ -3693,48 +3512,25 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
                 });
             }
 
-            await waitForVideoReady(video, 6000);
+            await video.play();
             if (myToken !== camStartToken) return;
 
-            try {
-                await withTimeout(video.play(), 3500, 'PlayTimeout');
-            } catch (playErr) {
-                if (playErr.name === 'AbortError' && myToken === camStartToken) {
-                    await new Promise(r => setTimeout(r, 150));
-                    try { await withTimeout(video.play(), 3000, 'PlayTimeout'); } catch (e2) {
-                        if (video.readyState < 2 && video.paused) throw e2;
-                    }
-                } else if (video.readyState < 2 && video.paused) {
-                    throw playErr;
-                }
-            }
-
-            if (myToken !== camStartToken) return;
-            clearCamElapsedTimer();
             camIsStarting = false;
             setCameraUIState('live');
             checkTorchSupport();
             startQualityGateOverlay();
             if (document.getElementById('opt-auto-capture').checked) toggleAutoCapture();
-
-            // Gently upgrade low-res sensors only (never force 4:3 height onto 16:9 Android sensors)
-            try {
-                const track = camStream.getVideoTracks()[0];
-                const settings = track?.getSettings ? track.getSettings() : {};
-                if (track && track.readyState === 'live' && track.applyConstraints && settings.width && settings.width < 640) {
-                    track.applyConstraints({ width: { ideal: 1280 } }).catch(() => {});
-                }
-            } catch (e) {}
-        } catch (e) {
+        } catch (err) {
             if (myToken !== camStartToken) return;
-            clearCamElapsedTimer();
             camIsStarting = false;
             stopCamera(false);
-            lastCameraDiagText = `Phiên bản: ${APP_VERSION}\nPlayError: ${e.name}: ${e.message || ''}`;
+            const errName = err?.name || 'Error';
+            const errMsg = err?.message || '';
+            lastCameraDiagText = `Phiên bản: ${APP_VERSION}\nURL: ${location.href}\nMã lỗi: ${errName}: ${errMsg}`;
             setCameraUIState(
                 'error',
-                'Không phát được hình từ Camera',
-                `Trình duyệt không phát được khung hình (<code>${escapeHtml(e.name || 'PlayError')}</code>). Hãy bấm <b>Thử lại</b> hoặc dùng nút <b>Camera máy</b>.`
+                'Không thể mở Camera trực tiếp',
+                `Mã lỗi: <code class="text-amber-300">${escapeHtml(errName)}: ${escapeHtml(errMsg)}</code><br><br>Hãy kiểm tra quyền Máy ảnh của trình duyệt hoặc bấm <b>Camera máy</b> bên dưới.`
             );
         }
     }

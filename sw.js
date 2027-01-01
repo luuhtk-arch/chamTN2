@@ -1,4 +1,4 @@
-const CACHE_NAME = 'chamthi-cv1239-v1.1.009';
+const CACHE_NAME = 'chamthi-cv1239-v1.1.010';
 const CORE_ASSETS = [
   './',
   './index.html',
