@@ -1,4 +1,4 @@
-const CACHE_NAME = 'chamthi-cv1239-v1.1.005';
+const CACHE_NAME = 'chamthi-cv1239-v1.1.007';
 const ASSETS = [
   './',
   './index.html',
@@ -22,6 +22,7 @@ self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', (e) => {
+  if (e.request.method !== 'GET' || !e.request.url.startsWith('http')) return;
   e.respondWith(caches.match(e.request).then((res) => res || fetch(e.request).then((netRes) => {
     const clone = netRes.clone();
     caches.open(CACHE_NAME).then((c) => c.put(e.request, clone)).catch(() => {});
