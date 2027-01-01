@@ -774,7 +774,7 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
     <link id="pwa-manifest-link" rel="manifest" href="./manifest.json">
     <link id="pwa-favicon-link" rel="icon" type="image/png" href="./icon-192.png">
     <link id="pwa-apple-icon-link" rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
-    <title>Chấm Thi CV1239 (V1.1.011) - Precision OMR</title>
+    <title>Chấm Thi CV1239 (V1.1.012) - Precision OMR</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts: Inter -->
@@ -851,7 +851,7 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
                 <div class="min-w-0">
                     <div class="flex items-center gap-1.5">
                         <h1 class="font-bold text-sm sm:text-base leading-tight tracking-tight truncate">Chấm Thi CV1239</h1>
-                        <span id="app-version-badge" class="px-1.5 py-0.5 rounded-md text-[9px] font-bold tracking-wide bg-white/15 text-amber-200 border border-amber-300/40 shrink-0">V1.1.011</span>
+                        <span id="app-version-badge" class="px-1.5 py-0.5 rounded-md text-[9px] font-bold tracking-wide bg-white/15 text-amber-200 border border-amber-300/40 shrink-0">V1.1.012</span>
                     </div>
                     <div class="flex items-center gap-1.5 min-w-0 mt-0.5">
                         <p id="header-session-name" class="text-[10px] text-sky-200 font-medium truncate">Chưa chọn phiên</p>
@@ -1628,7 +1628,7 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
                     <div class="bg-amber-50/80 border border-amber-200 rounded-xl p-3 space-y-2 text-[11px]">
                         <div class="flex items-center justify-between">
                             <span class="font-semibold text-slate-700">Phiên bản đang chạy:</span>
-                            <b id="pwa-chk-ver" class="text-brand-700">V1.1.011</b>
+                            <b id="pwa-chk-ver" class="text-brand-700">V1.1.012</b>
                         </div>
                         <div class="flex items-start justify-between gap-2">
                             <span class="font-semibold text-slate-700 shrink-0">Bộ nhớ đệm Offline:</span>
@@ -1692,7 +1692,7 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
     <!-- ================================================================= -->
     <script>
     let CLEAN_INITIAL_HTML = '';
-    const APP_VERSION = 'V1.1.011';
+    const APP_VERSION = 'V1.1.012';
     const STORAGE_KEY = 'chamthi_cv1239_state_v2';
     const DISABLE_SW_KEY = 'chamthi_disable_sw_v1';
 
@@ -3466,11 +3466,31 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
     }
 
     async function startCamera(preferredDeviceId = null) {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            setCameraUIState(
+                'error',
+                'Trình duyệt không hỗ trợ Camera trực tiếp',
+                'Hãy mở bằng đường link <b>HTTPS</b> trên Chrome/Safari, hoặc bấm nút <b>Camera máy</b> bên dưới.'
+            );
+            return;
+        }
+
         const myToken = ++camStartToken;
         if (camStream) {
             try { camStream.getTracks().forEach(t => t.stop()); } catch (e) {}
             camStream = null;
         }
+
+        const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+        const constraints = preferredDeviceId
+            ? { video: { deviceId: { exact: preferredDeviceId } }, audio: false }
+            : (isMobile
+                ? { video: { facingMode: { ideal: currentFacingMode } }, audio: false }
+                : { video: true, audio: false });
+
+        // Gọi getUserMedia() NGAY LẬP TỨC trong chuỗi sự kiện click (y hệt test-cam.html)
+        const streamPromise = navigator.mediaDevices.getUserMedia(constraints);
+
         camIsStarting = true;
         setCameraUIState('loading');
         const logEl = document.getElementById('cam-live-log');
@@ -3486,31 +3506,13 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
             if (secEl) secEl.innerText = `(${elapsedSec}s)`;
         }, 1000);
 
-        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-            clearCamElapsedTimer();
-            camIsStarting = false;
-            setCameraUIState(
-                'error',
-                'Trình duyệt không hỗ trợ Camera trực tiếp',
-                'Hãy mở bằng đường link <b>HTTPS</b> trên Chrome/Safari, hoặc bấm nút <b>Camera máy</b> bên dưới.'
-            );
-            return;
-        }
-
-        const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
-        const constraints = preferredDeviceId
-            ? { video: { deviceId: { exact: preferredDeviceId } }, audio: false }
-            : (isMobile
-                ? { video: { facingMode: { ideal: currentFacingMode } }, audio: false }
-                : { video: true, audio: false });
-
         appendCamLog(`URL: ${location.href}`);
-        appendCamLog(`isSecure: ${window.isSecureContext} | SW: ${Boolean(navigator.serviceWorker && navigator.serviceWorker.controller)}`);
+        appendCamLog(`isSecure: ${window.isSecureContext} | SW: ${Boolean(navigator.serviceWorker && navigator.serviceWorker.controller)} | focus: ${document.hasFocus()} | vis: ${document.visibilityState}`);
         appendCamLog(`constraints: ${JSON.stringify(constraints)}`);
-        appendCamLog('Đang gọi getUserMedia()...');
+        appendCamLog('Đang chờ phản hồi getUserMedia()...');
 
         try {
-            const stream = await navigator.mediaDevices.getUserMedia(constraints);
+            const stream = await streamPromise;
             if (myToken !== camStartToken) {
                 try { stream.getTracks().forEach(t => t.stop()); } catch (e) {}
                 return;
