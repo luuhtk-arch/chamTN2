@@ -774,7 +774,7 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
     <link id="pwa-manifest-link" rel="manifest" href="./manifest.json">
     <link id="pwa-favicon-link" rel="icon" type="image/png" href="./icon-192.png">
     <link id="pwa-apple-icon-link" rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
-    <title>Chấm Thi CV1239 (V1.1.013) - Precision OMR</title>
+    <title>Chấm Thi CV1239 (V1.1.015) - Precision OMR</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts: Inter -->
@@ -851,7 +851,7 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
                 <div class="min-w-0">
                     <div class="flex items-center gap-1.5">
                         <h1 class="font-bold text-sm sm:text-base leading-tight tracking-tight truncate">Chấm Thi CV1239</h1>
-                        <span id="app-version-badge" class="px-1.5 py-0.5 rounded-md text-[9px] font-bold tracking-wide bg-white/15 text-amber-200 border border-amber-300/40 shrink-0">V1.1.013</span>
+                        <span id="app-version-badge" class="px-1.5 py-0.5 rounded-md text-[9px] font-bold tracking-wide bg-white/15 text-amber-200 border border-amber-300/40 shrink-0">V1.1.015</span>
                     </div>
                     <div class="flex items-center gap-1.5 min-w-0 mt-0.5">
                         <p id="header-session-name" class="text-[10px] text-sky-200 font-medium truncate">Chưa chọn phiên</p>
@@ -1069,6 +1069,7 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
                     <div id="cam-state-ready" class="flex flex-col items-center justify-center w-full">
                         <div class="w-16 h-16 rounded-2xl bg-brand-600/20 border border-brand-400/30 flex items-center justify-center mb-3">
                             <i class="fa-solid fa-camera text-3xl text-brand-400"></i>
+                        </div>
                         <button type="button" onclick="startCamera()" class="bg-brand-600 hover:bg-brand-500 active:scale-95 transition text-white font-bold text-xs px-5 py-2.5 rounded-xl shadow-lg flex items-center gap-2 mb-2">
                             <i class="fa-solid fa-video"></i> Mở Camera chấm bài
                         </button>
@@ -1181,7 +1182,7 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
                     <input type="file" id="image-upload-input" accept="image/*" multiple="" class="hidden" onchange="handleMultiImageUpload(event)">
                 </label>
             </div>
-        </div></section>
+        </section>
 
         <!-- ================================================================= -->
         <!-- TAB 3: BƯỚC 3 - QUẢN LÝ & XUẤT KẾT QUẢ                            -->
@@ -1634,7 +1635,7 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
                     <div class="bg-amber-50/80 border border-amber-200 rounded-xl p-3 space-y-2 text-[11px]">
                         <div class="flex items-center justify-between">
                             <span class="font-semibold text-slate-700">Phiên bản đang chạy:</span>
-                            <b id="pwa-chk-ver" class="text-brand-700">V1.1.013</b>
+                            <b id="pwa-chk-ver" class="text-brand-700">V1.1.015</b>
                         </div>
                         <div class="flex items-start justify-between gap-2">
                             <span class="font-semibold text-slate-700 shrink-0">Bộ nhớ đệm Offline:</span>
@@ -1719,7 +1720,7 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
     <!-- ================================================================= -->
     <script>
     let CLEAN_INITIAL_HTML = '';
-    const APP_VERSION = 'V1.1.013';
+    const APP_VERSION = 'V1.1.015';
     const STORAGE_KEY = 'chamthi_cv1239_state_v2';
     const DISABLE_SW_KEY = 'chamthi_disable_sw_v1';
 
@@ -3800,21 +3801,28 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
             + 'const logEl=document.getElementById("log"),videoEl=document.getElementById("v"),capBtn=document.getElementById("cap");'
             + 'function log(m){const t=new Date().toLocaleTimeString("vi-VN");logEl.textContent+="\\n["+t+"] "+m;logEl.scrollTop=logEl.scrollHeight;}'
             + 'function stopCam(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;log("Đã dừng stream.");}videoEl.srcObject=null;capBtn.disabled=true;}'
-            + 'async function openCam(c){stopCam();logEl.textContent="Bắt đầu: "+JSON.stringify(c);'
+            + 'async function openCam(constraints){stopCam();logEl.textContent="Bắt đầu: "+JSON.stringify(constraints);'
             + 'if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){log("LỖI: Trình duyệt không hỗ trợ getUserMedia");return;}'
-            + 'try{log("Đang gọi getUserMedia()...");stream=await navigator.mediaDevices.getUserMedia(c);'
-            + 'const tr=stream.getVideoTracks()[0];log("OK getUserMedia! "+(tr?tr.label:""));'
-            + 'videoEl.srcObject=stream;await videoEl.play();'
-            + 'log("OK video.play()! "+videoEl.videoWidth+"x"+videoEl.videoHeight);capBtn.disabled=false;}'
-            + 'catch(e){log("LỖI: "+e.name+" - "+e.message);}}'
-            + 'function snapAndSend(){if(!stream||!videoEl.videoWidth){log("Camera chưa có hình!");return;}'
+            + 'try{log("Đang gọi getUserMedia()...");stream=await navigator.mediaDevices.getUserMedia(constraints);'
+            + 'const tr=stream.getVideoTracks()[0];log("OK getUserMedia! "+(tr?tr.label:"Không rõ"));'
+            + 'videoEl.srcObject=stream;await videoEl.play();capBtn.disabled=false;'
+            + 'log("OK video.play()! "+videoEl.videoWidth+"x"+videoEl.videoHeight);'
+            + '}catch(err){log("LỖI: "+err.name+" - "+err.message);}}'
+            + 'function snapAndSend(){try{'
+            + 'if(!stream||!videoEl.videoWidth){log("LỖI: Camera chưa có hình (videoWidth=0)!");return;}'
+            + 'capBtn.disabled=true;capBtn.textContent="Đang gửi ảnh...";'
             + 'const c=document.createElement("canvas");c.width=videoEl.videoWidth;c.height=videoEl.videoHeight;'
             + 'c.getContext("2d").drawImage(videoEl,0,0,c.width,c.height);'
-            + 'const dataUrl=c.toDataURL("image/jpeg",0.9);stopCam();'
+            + 'const dataUrl=c.toDataURL("image/jpeg",0.9);'
+            + 'log("Đã chụp "+c.width+"x"+c.height+", đang gửi về app chính...");'
             + (modeTag === 'popup'
-                ? 'if(window.opener&&typeof window.opener.receiveLiteCameraImage==="function"){window.opener.receiveLiteCameraImage(dataUrl);window.close();}else{log("Không tìm thấy cửa sổ app chính.");}'
-                : 'window.parent.postMessage({type:"CV1239_LITE_CAM_IMAGE",dataUrl:dataUrl},"*");')
-            + '}'
+                ? 'if(window.opener&&typeof window.opener.receiveLiteCameraImage==="function"){window.opener.receiveLiteCameraImage(dataUrl);stopCam();window.close();}'
+                  + 'else{capBtn.disabled=false;capBtn.textContent="📸 CHỤP & GỬI VỀ CHẤM BÀI";log("LỖI: Không tìm thấy cửa sổ app chính (window.opener).");}'
+                : 'let sent=false;'
+                  + 'try{if(window.parent&&typeof window.parent.receiveLiteCameraImage==="function"){window.parent.receiveLiteCameraImage(dataUrl);sent=true;}}catch(err){log("Direct err: "+err.message);}'
+                  + 'if(!sent){try{window.parent.postMessage({type:"CV1239_LITE_CAM_IMAGE",dataUrl:dataUrl},"*");sent=true;}catch(err){log("postMessage err: "+err.message);}}'
+                  + 'if(sent){stopCam();log("Đã gửi xong!");}else{capBtn.disabled=false;capBtn.textContent="📸 CHỤP & GỬI VỀ CHẤM BÀI";log("LỖI: Không gửi được ảnh về app chính.");}')
+            + '}catch(e){capBtn.disabled=false;capBtn.textContent="📸 CHỤP & GỬI VỀ CHẤM BÀI";log("LỖI snapAndSend: "+e.name+" - "+e.message);}}'
             + 'window.addEventListener("pagehide",stopCam);'
             + 'window.addEventListener("message",e=>{if(e.data&&e.data.type==="CV1239_STOP_LITE_CAM")stopCam();});'
             + '<\/script></body></html>';
@@ -3852,16 +3860,22 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
     }
 
     window.receiveLiteCameraImage = async function(dataUrl) {
-        if (!dataUrl) return;
+        if (!dataUrl) { showToast('Không nhận được dữ liệu ảnh từ Camera!', 'error'); return; }
         closeLiteCameraModal();
+        showToast('Đã nhận ảnh từ Camera siêu nhẹ, đang chấm bài...', 'info');
         const img = new Image();
         img.onload = async () => {
-            const c = document.createElement('canvas');
-            c.width = img.width;
-            c.height = img.height;
-            c.getContext('2d').drawImage(img, 0, 0);
-            await gradeFromCanvas(c, 'Camera siêu nhẹ');
+            try {
+                const c = document.createElement('canvas');
+                c.width = img.width;
+                c.height = img.height;
+                c.getContext('2d').drawImage(img, 0, 0);
+                await gradeFromCanvas(c, 'Camera siêu nhẹ');
+            } catch (err) {
+                showToast('Lỗi đọc ảnh từ Camera siêu nhẹ: ' + err.message, 'error');
+            }
         };
+        img.onerror = () => showToast('Không giải mã được ảnh chụp từ Camera siêu nhẹ!', 'error');
         img.src = dataUrl;
     };
 
