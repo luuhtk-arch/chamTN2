@@ -1,4 +1,4 @@
-const CACHE_NAME = 'chamthi-cv1239-v1.1.008';
+const CACHE_NAME = 'chamthi-cv1239-v1.1.009';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -7,8 +7,7 @@ const CORE_ASSETS = [
   './icon-512.png',
   './apple-touch-icon.png'
 ];
-const CDN_ASSETS = [
-  'https://cdn.tailwindcss.com',
+const IMMUTABLE_CDNS = [
   'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css',
   'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js',
   'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js',
@@ -16,6 +15,7 @@ const CDN_ASSETS = [
   'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js',
   'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js'
 ];
+const CDN_ASSETS = ['https://cdn.tailwindcss.com'].concat(IMMUTABLE_CDNS);
 
 async function cleanResponse(res) {
   if (!res || res.type === 'opaque' || !res.redirected) return res;
@@ -30,7 +30,7 @@ async function cacheUrlSafe(cache, url, isCore) {
   try {
     const req = isCore ? new Request(url, { cache: 'reload' }) : new Request(url, { mode: 'cors' });
     const res = await fetch(req);
-    if (res && (res.ok || res.type === 'opaque')) {
+    if (res && (res.ok || res.type === 'opaque') && res.status !== 206) {
       const cleaned = await cleanResponse(res);
       await cache.put(url, cleaned);
       return;
@@ -100,7 +100,9 @@ self.addEventListener('activate', (e) => {
 });
 
 self.addEventListener('message', (e) => {
-  if (e.data && e.data.type === 'SKIP_WAITING') self.skipWaiting();
+  if (!e.data) return;
+  if (e.data.type === 'SKIP_WAITING') self.skipWaiting();
+  if (e.data.type === 'UNREGISTER_SELF') self.registration.unregister().catch(() => {});
 });
 
 self.addEventListener('fetch', (e) => {
@@ -114,13 +116,32 @@ self.addEventListener('fetch', (e) => {
     let cacheWrite = Promise.resolve();
     const navRes = handleNavigate(req, (p) => { cacheWrite = p; });
     e.respondWith(navRes);
-    e.waitUntil(navRes.then(() => cacheWrite));
+    e.waitUntil(navRes.then(() => cacheWrite).catch(() => {}));
+    return;
+  }
+  const isImmutable = IMMUTABLE_CDNS.indexOf(req.url) !== -1 || url.hostname === 'fonts.gstatic.com' || url.pathname.indexOf('/webfonts/') !== -1;
+  if (isImmutable) {
+    e.respondWith(
+      caches.open(CACHE_NAME).then((c) => c.match(req)).then((cached) => {
+        if (cached) return cached;
+        return fetch(req).then(async (netRes) => {
+          if (netRes && (netRes.ok || netRes.type === 'opaque') && netRes.status !== 206) {
+            try {
+              const c = await caches.open(CACHE_NAME);
+              const cleaned = await cleanResponse(netRes.clone());
+              await c.put(req, cleaned);
+            } catch (err) {}
+          }
+          return netRes;
+        }).catch(() => new Response('', { status: 503, statusText: 'Offline' }));
+      })
+    );
     return;
   }
   const bgUpdate = (self.navigator && self.navigator.onLine === false)
     ? Promise.resolve(null)
     : fetch(req).then(async (netRes) => {
-        if (netRes && (netRes.ok || netRes.type === 'opaque')) {
+        if (netRes && (netRes.ok || netRes.type === 'opaque') && netRes.status !== 206) {
           try {
             const c = await caches.open(CACHE_NAME);
             const cleaned = await cleanResponse(netRes.clone());
