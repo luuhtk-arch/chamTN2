@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Camera Tối Giản</title>
+    <style>
+        body { font-family: system-ui, sans-serif; margin: 0; padding: 16px; background: #0f172a; color: #f8fafc; }
+        h2 { margin: 0 0 8px; font-size: 18px; }
+        .btns { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+        button { padding: 10px 14px; border: 0; border-radius: 8px; font-weight: 700; font-size: 14px; cursor: pointer; }
+        .b1 { background: #2563eb; color: #fff; }
+        .b2 { background: #059669; color: #fff; }
+        .b3 { background: #dc2626; color: #fff; }
+        video { width: 100%; max-width: 480px; background: #000; border-radius: 10px; display: block; margin-top: 8px; }
+        pre { background: #1e293b; color: #a7f3d0; padding: 12px; border-radius: 8px; font-size: 12px; white-space: pre-wrap; word-break: break-word; max-width: 480px; }
+    </style>
+</head>
+<body>
+    <h2>Test Camera Tối Giản (Không thư viện)</h2>
+    <div class="btns">
+        <button class="b1" onclick="openCam({ video: true, audio: false })">1. Mở mặc định</button>
+        <button class="b2" onclick="openCam({ video: { facingMode: { ideal: 'environment' } }, audio: false })">2. Mở cam sau</button>
+        <button class="b3" onclick="stopCam()">Đóng</button>
+    </div>
+    <video id="v" autoplay playsinline webkit-playsinline muted></video>
+    <pre id="log">Sẵn sàng kiểm tra...</pre>
+
+    <script>
+        let stream = null;
+        const logEl = document.getElementById('log');
+        const videoEl = document.getElementById('v');
+
+        function log(msg) {
+            const t = new Date().toLocaleTimeString('vi-VN');
+            logEl.textContent += `\n[${t}] ${msg}`;
+        }
+
+        function stopCam() {
+            if (stream) {
+                stream.getTracks().forEach(t => t.stop());
+                stream = null;
+                log('Đã dừng stream cũ.');
+            }
+            videoEl.srcObject = null;
+        }
+
+        async function openCam(constraints) {
+            stopCam();
+            logEl.textContent = `Bắt đầu: ${JSON.stringify(constraints)}`;
+            log(`URL: ${location.href}`);
+            log(`isSecureContext: ${window.isSecureContext} | SW: ${Boolean(navigator.serviceWorker && navigator.serviceWorker.controller)}`);
+
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                log('LỖI: Trình duyệt không hỗ trợ mediaDevices.getUserMedia');
+                return;
+            }
+
+            try {
+                log('Đang gọi getUserMedia()...');
+                stream = await navigator.mediaDevices.getUserMedia(constraints);
+                const track = stream.getVideoTracks()[0];
+                log(`OK getUserMedia! Thiết bị: ${track ? track.label : 'Không rõ'}`);
+                videoEl.srcObject = stream;
+                await videoEl.play();
+                log(`OK video.play()! Kích thước: ${videoEl.videoWidth}x${videoEl.videoHeight}`);
+            } catch (err) {
+                log(`LỖI: ${err.name} - ${err.message}`);
+            }
+        }
+    </script>
+</body>
+</html>
