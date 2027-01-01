@@ -1,4 +1,6 @@
-HUONG DAN CAI APP CHAM THI CV1239 (V1.1.007) LEN NETLIFY / GITHUB PAGES
+HUONG DAN CAI APP CHAM THI CV1239 (V1.1.008) LEN NETLIFY / GITHUB PAGES
 1. Giai nen file zip nay ra mot thu muc.
-2. Keo tha tat ca cac file ben trong (index.html, manifest.json, sw.js, icon-*.png) len GitHub Pages hoac keo thu muc len https://app.netlify.com/drop
-3. Mo link HTTPS tren dien thoai (Safari cho iPhone / Chrome cho Android) -> Them vao man hinh chinh.
+2. Tai de tat ca cac file ben trong (dac biet la index.html, sw.js, manifest.json, icon-*.png) len GitHub Pages hoac keo thu muc len https://app.netlify.com/drop
+3. Mo link HTTPS tren dien thoai (Safari cho iPhone / Chrome cho Android).
+4. Neu truoc do may da cai ban cu: bam nut "Cai App" -> "Lam moi & Cap nhat ban moi (giu nguyen diem)" de xoa cache cu.
+5. Dung thu 1 lan khi co mang de he thong luu Offline day du (sw.js moi dung Network-First cho index.html va tu xoa cache cu).

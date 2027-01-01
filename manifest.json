@@ -1,7 +1,9 @@
 {
+  "id": "./",
   "name": "Chấm Thi CV1239 - Bộ GD 2025",
   "short_name": "Chấm Thi 2025",
   "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#0f4c81",
   "theme_color": "#0f4c81",
