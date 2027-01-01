@@ -1,10 +1,8 @@
-HƯỚNG DẪN CÀI ĐẶT APP CHẤM THI CV1239 LÊN ĐIỆN THOẠI (3 BƯỚC)
-=============================================================
+HƯỚNG DẪN CÀI ĐẶT APP CHẤM THI CV1239 (V1.1.001) LÊN ĐIỆN THOẠI
+=====================================================================
 
 Bước 1: Giải nén file ChamThi2025_PWA_Netlify.zip thành một thư mục trên máy tính.
-Bước 2: Đưa lên Netlify Drop (https://app.netlify.com/drop) hoặc GitHub Pages để có link HTTPS.
+Bước 2: Đưa các file bên trong lên Netlify Drop (https://app.netlify.com/drop) hoặc GitHub Pages để có link HTTPS.
 Bước 3: Mở đường link HTTPS trên điện thoại:
   - iPhone (Safari): Bấm Chia sẻ -> Thêm vào MH chính (Add to Home Screen).
   - Android (Chrome): Bấm nút "Cài App" trên góc phải ứng dụng -> Cài đặt ngay.
-
-Lưu ý: Không mở link trong Zalo/Messenger khi cần dùng Camera trực tiếp; hãy mở bằng Safari hoặc Chrome.

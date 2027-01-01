@@ -1,4 +1,4 @@
-const CACHE_NAME = 'chamthi-cv1239-pwa-v3';
+const CACHE_NAME = 'chamthi-cv1239-v1.1.001';
 const PRECACHE_URLS = [
   './',
   './index.html',
