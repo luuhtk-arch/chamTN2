@@ -1,20 +1,23 @@
 {
-  "name": "Chấm Thi CV1239 (V1.1.003)",
+  "name": "Chấm Thi CV1239 - Bộ GD 2025",
   "short_name": "Chấm Thi 2025",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#0f4c81",
   "theme_color": "#0f4c81",
+  "orientation": "portrait",
   "icons": [
     {
       "src": "./icon-192.png",
       "sizes": "192x192",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any maskable"
     },
     {
       "src": "./icon-512.png",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any maskable"
     }
   ]
 }
