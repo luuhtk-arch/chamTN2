@@ -1,4 +1,4 @@
-HƯỚNG DẪN CÀI ĐẶT APP CHẤM THI CV1239 (V1.1.001) LÊN ĐIỆN THOẠI
+HƯỚNG DẪN CÀI ĐẶT APP CHẤM THI CV1239 (V1.1.002) LÊN ĐIỆN THOẠI
 =====================================================================
 
 Bước 1: Giải nén file ChamThi2025_PWA_Netlify.zip thành một thư mục trên máy tính.
